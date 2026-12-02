@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Teacher\ExamController;
+use App\Http\Controllers\admin\GroupeController;
+
 
 use App\Http\Controllers\DashboardController;
 
@@ -25,8 +27,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy']) ->name('logout');
      Route::get('/dashboard',  [DashboardController::class,'dashboard'])->name('dashboard');
 
+    //  admin routing
+        //    exam admin routing
      Route::get('/admin/dashboard',  [DashboardController::class,'dashboard'])->name('admin.dashboard') ;
      Route::get('/admin/exam',[ExamController::class,'index'])->name('admin.index') ;
+
+        //    groupe admin routing
+        Route::resource('groupe', GroupeController::class );
 
 
 

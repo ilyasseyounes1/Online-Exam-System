@@ -356,3 +356,36 @@ body {
     cursor: pointer;
 }
 .btn-unpublish:hover { background: #b7791f; color: #fff; }
+
+
+.flash {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+    padding: .9rem 1.2rem;
+    border: 1px solid #b7dfc2;
+    border-left-width: 5px;
+    border-radius: 10px;
+    background: #e6f4ea;
+    color: #1e6b34;
+    font-weight: 600;
+}
+
+.flash-error {
+    background: #fdecea;
+    border-color: #f1b8b2;
+    color: #a12626;
+}
+
+.flash-close {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: .6;
+}
+.flash-close:hover { opacity: 1; }

@@ -5,7 +5,7 @@
         <a href="{{ route('admin.index') }}" class="nav-link {{ request()->routeIs('teacher.*') ? 'active' : '' }}">All exames</a>
         <a href="#" class="nav-link">Students</a>
         <a href="#" class="nav-link">Teachers</a>
-        <a href="#" class="nav-link">Groups</a>
+        <a href="{{ route('groupe.index') }}" class="nav-link">Groups</a>
     </nav>
 
     <div class="sidebar-bottom">
