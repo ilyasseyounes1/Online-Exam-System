@@ -1,17 +1,18 @@
 <x-exam-layout :title="$title">
     <div class="page-header">
         <h1>Edit exam</h1>
-        <button type="submit" form="exam-form" class="btn btn-primary btn-button">Save draft</button>
+        <button type="submit" form="exam-form" class="btn btn-primary btn-button">Save changes</button>
     </div>
 
     @if(session('status'))
         <p class="flash">{{ session('status') }}</p>
     @endif
 
-    <form id="exam-form" method="POST" action="{{ route('teacher.update',$exam->id) }}">
+    <form id="exam-form" method="POST" action="{{ route('teacher.update', $exam->id) }}">
         @csrf
         @method('PUT')
 
+        {{-- ===================== EXAM SETTINGS (unchanged) ===================== --}}
         <section class="card form-card">
             <h2 class="card-title">Exam settings</h2>
 
@@ -62,30 +63,25 @@
                 </div>
             </div>
         </section>
+
+        {{-- ===================== QUESTIONS ===================== --}}
+        @php
+            // Convert the DB questions into the array format the partial expects
+            $initialQuestions = $exam->questions->map(fn ($q) => [
+                'prompt'  => $q->prompt,
+                'type'    => $q->type,
+                'points'  => $q->points,
+                'choices' => $q->choices->map(fn ($c) => ['text' => $c->text])->all(),
+                // indexes of the correct choices, e.g. [0, 2]
+                'correct' => $q->choices->values()->filter(fn ($c) => $c->is_correct)->keys()->all(),
+            ])->all();
+        @endphp
+
+        @include('teacher.partials.questions-editor', ['initialQuestions' => $initialQuestions])
     </form>
 
-    <h2 class="section-title section-gap">Questions</h2>
-
-    <div class="card">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Question</th>
-                    <th>Points</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td colspan="3" class="empty">Save the draft first, then you can add questions.</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
     <div class="actions">
-        <button type="button" class="btn btn-primary btn-button" disabled>Add question</button>
-        <a href="#" class="link-action ">Import CSV</a>
-        <a href="#" class="link-action  push-right">Preview as student</a>
+        <a href="#" class="link-action">Import CSV</a>
+        <a href="#" class="link-action push-right">Preview as student</a>
     </div>
 </x-exam-layout>
