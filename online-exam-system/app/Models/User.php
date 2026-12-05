@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -21,6 +22,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'group_id',
+        'apogee',
+        'birth_year',
     ];
 
     /**
@@ -43,10 +48,18 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'birth_year' => 'integer',
         ];
     }
 
-    public function exams(){
-    return $this->hasMany(Exam::class, 'creator_id');
-}
+    public function exams()
+    {
+        return $this->hasMany(Exam::class, 'creator_id');
+    }
+
+    // The student's current group (teachers and admins have none).
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
+    }
 }
