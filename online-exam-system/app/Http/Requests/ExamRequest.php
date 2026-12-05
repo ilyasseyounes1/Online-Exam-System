@@ -29,7 +29,15 @@ class ExamRequest extends FormRequest
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
             'groups' => ['nullable', 'array'],
-            'groups.*' => ['integer', 'exists:groups,id'],
+            'groups.*' => ['string', 'in:' . implode(',', \App\Models\Exam::GROUPS)],
+            'questions' => ['sometimes', 'array'],
+            'questions.*.prompt' => ['required', 'string'],
+            'questions.*.type' => ['required', 'string', 'in:single,multiple'],
+            'questions.*.points' => ['required', 'integer', 'min:1'],
+            'questions.*.choices' => ['required', 'array', 'min:2'],
+            'questions.*.choices.*.text' => ['required', 'string'],
+            'questions.*.correct' => ['nullable', 'array'],
+            'questions.*.correct.*' => ['integer'],
         ];
     }
 }

@@ -4,7 +4,9 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Teacher\ExamController;
+use App\Http\Controllers\Teacher\ExamQuestionController;
 use App\Http\Controllers\DashboardController;
+
 use App\Http\Middleware\RequireRole;
 
 Route::get('/', function () {
@@ -33,15 +35,7 @@ Route::middleware('auth')->group(function () {
      Route::get('/admin/dashboard',  [DashboardController::class,'dashboard'])->name('admin.dashboard') ;
      Route::get('/admin/exam',[ExamController::class,'index'])->name('admin.index') ;
 
-
-
-
-
      Route::get('/student/dashboard',  [DashboardController::class,'dashboard'])->name('student.dashboard') ;
-
-
-
-
 
      Route::get('/teacher/dashboard',  [DashboardController::class,'dashboard'])->name('teacher.dashboard') ;
      Route::get('/teacher/exam',[ExamController::class,'index'])->name('teacher.index') ;
@@ -52,13 +46,6 @@ Route::middleware('auth')->group(function () {
      Route::delete('/teacher/{exam}',[ExamController::class,'destroy'])->name('teacher.destroy') ;
 
      Route::patch('/teacher/{exam}',[ExamController::class,'publish'])->name('teacher.publish') ;
-
-
-
-
-
-
-
 });
 
     // Route::view('/admin/dashboard', 'dashboard', ['title' => 'Administrator dashboard'])
