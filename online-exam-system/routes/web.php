@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Teacher\ExamController;
-
+use App\Http\Controllers\Teacher\ExamQuestionController;
 use App\Http\Controllers\DashboardController;
 
 use App\Http\Middleware\RequireRole;
@@ -47,7 +47,9 @@ Route::middleware('auth')->group(function () {
      Route::delete('/teacher/{exam}',[ExamController::class,'destroy'])->name('teacher.destroy') ;
 
      Route::patch('/teacher/{exam}',[ExamController::class,'publish'])->name('teacher.publish') ;
-
+     
+     
+    
 
 
 
