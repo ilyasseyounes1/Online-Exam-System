@@ -22,16 +22,15 @@
                 <span class="brand-logo">E</span>
                 <strong>Online Exam System</strong>
             </div>
-            <span class="topbar-role">Teacher</span>
+            {{-- EXAM-23: show the real role instead of always "Teacher" --}}
+            <span class="topbar-role">{{ ucfirst(auth()->user()?->role ?? '') }}</span>
         </header>
 
         <div class="shell-body">
             @includeWhen(auth()->user()?->role === 'teacher', 'partials.sidebar')
-
-
             @includeWhen(auth()->user()?->role === 'admin', 'partials.sidebarA')
-
-
+            {{-- EXAM-23: students get a sidebar so they can reach Account --}}
+            @includeWhen(auth()->user()?->role === 'student', 'partials.sidebarS')
 
             <main class="content">
                 {{ $slot }}

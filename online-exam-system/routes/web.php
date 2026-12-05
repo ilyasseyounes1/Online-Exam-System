@@ -2,10 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Teacher\ExamController;
-
 use App\Http\Controllers\DashboardController;
-
 use App\Http\Middleware\RequireRole;
 
 Route::get('/', function () {
@@ -24,6 +23,12 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy']) ->name('logout');
      Route::get('/dashboard',  [DashboardController::class,'dashboard'])->name('dashboard');
+
+     // EXAM-23: Account page with an optional password change (every role).
+     Route::get('/account/password', [PasswordController::class, 'edit'])->name('account.password.edit');
+     Route::put('/account/password', [PasswordController::class, 'update'])
+         ->middleware('throttle:6,1')
+         ->name('account.password.update');
 
      Route::get('/admin/dashboard',  [DashboardController::class,'dashboard'])->name('admin.dashboard') ;
      Route::get('/admin/exam',[ExamController::class,'index'])->name('admin.index') ;

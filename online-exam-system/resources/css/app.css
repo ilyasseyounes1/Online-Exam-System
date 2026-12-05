@@ -356,3 +356,35 @@ body {
     cursor: pointer;
 }
 .btn-unpublish:hover { background: #b7791f; color: #fff; }
+
+/* EXAM-23: Account / password form */
+.form-narrow { max-width: 520px; }
+.form-narrow .field { margin-bottom: 1.1rem; }
+.form-hint { margin: -.6rem 0 1.2rem; color: #4a5b78; }
+.alert-success {
+    margin: 0 0 1.2rem;
+    padding: .75rem 1rem;
+    border-radius: 8px;
+    background: #e6f6ec;
+    color: #1d6b3d;
+    font-weight: 600;
+}
+.field input[aria-invalid="true"] { border-color: #a12626; }
+
+
+/* EXAM-23: password inputs (Tailwind's reset removes default borders) */
+.form-narrow .field input {
+    width: 100%;
+    padding: .8rem 1rem;
+    border: 1px solid #d5e1ef;
+    border-radius: 8px;
+    background: #f8fafd;
+    color: #183451;
+    font: inherit;
+}
+.form-narrow .field input:focus {
+    outline: 2px solid #1758be;
+    outline-offset: 1px;
+    background: #fff;
+}
+.form-narrow .field input[aria-invalid="true"] { border-color: #a12626; }

@@ -9,7 +9,9 @@
     </nav>
 
     <div class="sidebar-bottom">
-        <a href="#" class="nav-link">Account</a>
+        {{-- EXAM-23: Account now opens the password page --}}
+        <a href="{{ route('account.password.edit') }}"
+           class="nav-link {{ request()->routeIs('account.*') ? 'active' : '' }}">Account</a>
 
         <form method="POST" action="{{ route('logout') }}">
             @csrf
