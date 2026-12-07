@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Exam;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +13,19 @@ class ExamRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        if ($user === null) {
+            return false;
+        }
+
+        if ($this->isMethod('post')) {
+            return $user->role === 'teacher';
+        }
+
+        $exam = $this->route('exam');
+
+        return $exam instanceof Exam && $user->can('update', $exam);
     }
 
     /**
@@ -22,14 +35,20 @@ class ExamRequest extends FormRequest
      */
     public function rules(): array
     {
+        $endsAtRules = ['nullable', 'date_format:Y-m-d\TH:i'];
+
+        if ($this->filled('starts_at') && $this->filled('ends_at')) {
+            $endsAtRules[] = 'after:starts_at';
+        }
+
         return [
             'title' => ['required', 'string', 'max:255'],
             'instructions' => ['nullable', 'string'],
             'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'starts_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'ends_at' => $endsAtRules,
             'groups' => ['nullable', 'array'],
-            'groups.*' => ['integer', 'exists:groups,id'],
+            'groups.*' => ['required', 'integer', 'distinct', 'exists:groups,id'],
         ];
     }
 }

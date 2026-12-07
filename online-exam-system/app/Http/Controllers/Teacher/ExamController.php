@@ -7,10 +7,16 @@ use App\Http\Requests\ExamRequest;
 use App\Models\Exam;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
+use App\Models\User;
+use App\Models\Group;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 class ExamController extends Controller
 {
-    
+
 
 public function index(Request $request)
 {
@@ -21,7 +27,7 @@ public function index(Request $request)
     $query = $isAdmin ? Exam::query() : $user->exams();
 
     $exams = (clone $query)
-        ->with('creator')          // needed to show the teacher's name
+        ->with(['creator', 'groups'])
         ->latest()
         ->get();
 
@@ -44,30 +50,36 @@ public function index(Request $request)
 
     public function create()
     {
-        $groups = ['ISI-M1-A', 'ISI-M1-B', 'ISI-M1-C'];   // static for now
+        $groups = Group::query()->orderBy('name')->get();
 
         return view('teacher.createExam', [
             'title' => 'New exam',
             'groups' => $groups,
-            'title' => 'Create Exam',
         ]);
     }
 
     public function store(ExamRequest $request)
     {
         $data = $request->validated();
+        $groupIds = $data['groups'] ?? [];
+        unset($data['groups']);
+
         $data['creator_id'] = Auth::id();
         $exam = Exam::create($data);
+        $exam->groups()->sync($groupIds);
 
         return redirect()->route('teacher.index');
     }
 
     public function edit(Exam $exam)
     {
+        Gate::authorize('update', $exam);
+        $groups = Group::query()->orderBy('name')->get();
+
         return view('teacher.editExam', [
             'title' => 'Edit exam',
             'exam' => $exam,
-            'groups' => Exam::GROUPS,
+            'groups' => $groups,
         ]);
 
     }
@@ -75,14 +87,18 @@ public function index(Request $request)
     public function update(ExamRequest $request, Exam $exam)
     {
         $data = $request->validated();
-        $data['creator_id'] = Auth::id();
+        $groupIds = $data['groups'] ?? [];
+        unset($data['groups']);
+
         $exam->update($data);
+        $exam->groups()->sync($groupIds);
 
         return to_route('teacher.index');
     }
 
     public function destroy(Exam $exam)
     {
+        Gate::authorize('delete', $exam);
         $exam->delete();
 
         return to_route('teacher.index');
@@ -91,6 +107,7 @@ public function index(Request $request)
 
     public function publish(Request $request, Exam $exam)
     {
+        Gate::authorize('publish', $exam);
 
         $exam->update([
             'status' => $exam->status === 'live' ? 'draft' : 'live',

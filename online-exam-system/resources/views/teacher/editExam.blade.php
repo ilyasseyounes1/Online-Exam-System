@@ -33,14 +33,17 @@
                 <div class="field">
                     <label>Groups</label>
                     <div class="chips">
-                        @foreach($groups as $group)
+                        @forelse($groups as $group)
                             <label class="chip">
-                                <input type="checkbox" name="groups[]" value="{{ $group }}"
-                                       @checked(in_array($group, old('groups', $exam->groups ?? [])))>
-                                <span>{{ $group }}</span>
+                                <input type="checkbox" name="groups[]" value="{{ $group->id }}"
+                                       @checked(in_array($group->id, (array) old('groups', $exam->groups->modelKeys())))>
+                                <span>{{ $group->code }} - {{ $group->name }}</span>
                             </label>
-                        @endforeach
+                        @empty
+                            <p class="empty">No groups are available. Create a group first.</p>
+                        @endforelse
                     </div>
+                    @error('groups') <p class="field-error">{{ $message }}</p> @enderror
                     @error('groups.*') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
 
@@ -53,6 +56,7 @@
                         <input type="datetime-local" name="ends_at" aria-label="Ends at"
                                value="{{ old('ends_at', $exam->ends_at?->format('Y-m-d\TH:i')) }}">
                     </div>
+                    @error('starts_at') <p class="field-error">{{ $message }}</p> @enderror
                     @error('ends_at') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
 

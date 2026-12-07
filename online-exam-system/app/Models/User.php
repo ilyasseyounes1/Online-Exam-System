@@ -7,6 +7,7 @@ use App\Models\Exam;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class User extends Authenticatable
 {
@@ -52,4 +53,9 @@ class User extends Authenticatable
     public function exams(){
     return $this->hasMany(Exam::class, 'creator_id');
 }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class);
+    }
 }

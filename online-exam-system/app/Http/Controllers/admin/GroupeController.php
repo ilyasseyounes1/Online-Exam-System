@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GroupeRequest;
 use App\Models\Group;
 
+use Illuminate\Support\Facades\Route;
 class GroupeController extends Controller
 {
     /**

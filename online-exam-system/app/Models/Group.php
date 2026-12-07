@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-
-use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+
 class Group extends Model
 {
     protected $fillable = ['code', 'name'];
@@ -13,5 +13,10 @@ class Group extends Model
     public function students(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    public function exams(): BelongsToMany
+    {
+        return $this->belongsToMany(Exam::class);
     }
 }
