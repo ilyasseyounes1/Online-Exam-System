@@ -49,6 +49,14 @@ class ExamRequest extends FormRequest
             'ends_at' => $endsAtRules,
             'groups' => ['nullable', 'array'],
             'groups.*' => ['required', 'integer', 'distinct', 'exists:groups,id'],
+            'questions' => ['sometimes', 'array'],
+            'questions.*.prompt' => ['required', 'string'],
+            'questions.*.type' => ['required', 'string', 'in:single,multiple'],
+            'questions.*.points' => ['required', 'integer', 'min:1'],
+            'questions.*.choices' => ['required', 'array', 'min:2'],
+            'questions.*.choices.*.text' => ['required', 'string'],
+            'questions.*.correct' => ['nullable', 'array'],
+            'questions.*.correct.*' => ['integer'],
         ];
     }
 }

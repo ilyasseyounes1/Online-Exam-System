@@ -5,9 +5,11 @@
         <button type="submit" form="exam-form" class="btn btn-primary btn-button">Save draft</button>
     </div>
 
+    {{-- The form now contains the settings AND the questions --}}
     <form id="exam-form" method="POST" action="{{ route('teacher.store') }}">
         @csrf
 
+        {{-- ===================== EXAM SETTINGS ===================== --}}
         <section class="card form-card">
             <h2 class="card-title">Exam settings</h2>
 
@@ -45,11 +47,9 @@
                 <div class="field">
                     <label>Exam window</label>
                     <div class="window">
-                        <input type="datetime-local" name="starts_at" value="{{ old('starts_at') }}"
-                               aria-label="Starts at">
+                        <input type="datetime-local" name="starts_at" value="{{ old('starts_at') }}" aria-label="Starts at">
                         <span>→</span>
-                        <input type="datetime-local" name="ends_at" value="{{ old('ends_at') }}"
-                               aria-label="Ends at">
+                        <input type="datetime-local" name="ends_at" value="{{ old('ends_at') }}" aria-label="Ends at">
                     </div>
                     @error('starts_at') <p class="field-error">{{ $message }}</p> @enderror
                     @error('ends_at') <p class="field-error">{{ $message }}</p> @enderror
@@ -62,30 +62,7 @@
                 </div>
             </div>
         </section>
+
+        @include('teacher.partials.questions-editor', ['initialQuestions' => []])
     </form>
-
-    <h2 class="section-title section-gap">Questions</h2>
-
-    <div class="card">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Question</th>
-                    <th>Points</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td colspan="3" class="empty">Save the draft first, then you can add questions.</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <div class="actions">
-        <button type="button" class="btn btn-primary btn-button" disabled>Add question</button>
-        <a href="#" class="link-action ">Import CSV</a>
-        <a href="#" class="link-action  push-right">Preview as student</a>
-    </div>
 </x-exam-layout>

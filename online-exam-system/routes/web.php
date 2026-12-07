@@ -1,12 +1,10 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Teacher\ExamController;
 use App\Http\Controllers\admin\GroupeController;
 use App\Http\Controllers\admin\StudentController;
 use App\Http\Controllers\admin\TeacherController;
-
 
 use App\Http\Controllers\DashboardController;
 
@@ -63,6 +61,7 @@ Route::middleware('auth')->group(function () {
          Route::post('/teacher/store', [ExamController::class, 'store'])->name('teacher.store');
      });
 
+
      Route::get('/teacher/{exam}/edit', [ExamController::class, 'edit'])
          ->middleware('can:update,exam')
          ->name('teacher.edit');
@@ -75,11 +74,6 @@ Route::middleware('auth')->group(function () {
      Route::patch('/teacher/{exam}', [ExamController::class, 'publish'])
          ->middleware('can:publish,exam')
          ->name('teacher.publish');
-
-
-
-
-
 
 
 });
