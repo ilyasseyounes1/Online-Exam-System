@@ -110,6 +110,7 @@ Once the Laravel project has been initialized, install **PHP**, **Composer**, **
    ```bash
    composer install
    npm install
+   npm run build
    cp .env.example .env
    php artisan key:generate
    ```
