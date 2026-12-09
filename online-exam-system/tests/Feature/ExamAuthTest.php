@@ -14,10 +14,17 @@ class ExamAuthTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        foreach (['admin', 'teacher', 'student'] as $role) {
+        // Demo accounts from DemoSeeder (EXAM-22).
+        $accounts = [
+            'admin' => ['admin@exam7.test', 'LocalExam123!'],
+            'teacher' => ['teacher@exam7.test', 'LocalExam123!'],
+            'student' => ['sara.amrani@example.edu', '24012345@2004'],
+        ];
+
+        foreach ($accounts as $role => [$email, $password]) {
             $this->post('/login', [
-                'email' => $role.'@exam7.test',
-                'password' => 'LocalExam123!',
+                'email' => $email,
+                'password' => $password,
             ])->assertRedirect('/dashboard');
 
             $this->get('/dashboard')->assertRedirect('/'.$role.'/dashboard');
