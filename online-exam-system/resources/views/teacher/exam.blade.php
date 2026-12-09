@@ -42,7 +42,13 @@
                 @forelse($exams as $exam)
                     <tr>
                         <td>{{ $exam['title'] }}</td>
-                        <td>{{ implode(', ', ['ISI-M1-A', 'ISI-M1-B', 'ISI-M1-C']) }}</td>
+                        <td>
+                            @if ($exam->groups->isNotEmpty())
+                                {{ $exam->groups->pluck('code')->implode(', ') }}
+                            @else
+                                —
+                            @endif
+                        </td>
                         @if ($isAdmin)
                             <td>{{ $exam->creator->name }}</td>
                         @endif
@@ -51,26 +57,34 @@
                         <td>{{ $exam['completed'] ?? '—' }}</td>
                         @if (!$isAdmin)
                             <td>
-                                <a href="{{ route('teacher.edit', $exam->id) }}" class="btn-edit">Edit</a>
+                                @if ($exam->status === 'draft')
+                                    <a href="{{ route('teacher.edit', $exam->id) }}" class="btn-edit">Edit</a>
 
-                                <form method="POST" action="{{ route('teacher.publish', $exam->id) }}"
-                                    style="display:inline"
-                                    onsubmit="return confirm('{{ $exam->status === 'live' ? 'Move this exam back to draft?' : 'Publish this exam?' }}')">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit"
-                                        class="{{ $exam->status === 'live' ? 'btn-unpublish' : 'btn-publish' }}">
-                                        {{ $exam->status === 'live' ? 'Unpublish' : 'Publish' }}
-                                    </button>
-                                </form>
+                                    <form method="POST" action="{{ route('teacher.publish', $exam->id) }}"
+                                        style="display:inline"
+                                        onsubmit="return confirm('Publish this exam? Published exams cannot be edited.')">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn-publish">Publish</button>
+                                    </form>
 
-
-                                <form method="POST" action="{{ route('teacher.destroy', $exam->id) }}"
-                                    style="display:inline" onsubmit="return confirm('Delete this exam?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn-delete">Delete</button>
-                                </form>
+                                    <form method="POST" action="{{ route('teacher.destroy', $exam->id) }}"
+                                        style="display:inline" onsubmit="return confirm('Delete this exam?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn-delete">Delete</button>
+                                    </form>
+                                @elseif ($exam->status === 'live')
+                                    <form method="POST" action="{{ route('teacher.publish', $exam->id) }}"
+                                        style="display:inline"
+                                        onsubmit="return confirm('Unpublish this exam? It will return to an editable draft.')">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn-unpublish">Unpublish</button>
+                                    </form>
+                                @else
+                                    <span>{{ ucfirst($exam->status) }} and locked</span>
+                                @endif
                             </td>
                         @endif
                     </tr>

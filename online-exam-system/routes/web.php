@@ -1,9 +1,11 @@
 <?php
-
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Teacher\ExamController;
-use App\Http\Controllers\Teacher\ExamQuestionController;
+use App\Http\Controllers\admin\GroupeController;
+use App\Http\Controllers\admin\StudentController;
+use App\Http\Controllers\admin\TeacherController;
+
 use App\Http\Controllers\DashboardController;
 
 use App\Http\Middleware\RequireRole;
@@ -25,9 +27,23 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy']) ->name('logout');
      Route::get('/dashboard',  [DashboardController::class,'dashboard'])->name('dashboard');
 
+    //  admin routing
+        //    exam admin routing
      Route::get('/admin/dashboard',  [DashboardController::class,'dashboard'])->name('admin.dashboard') ;
-     Route::get('/admin/exam',[ExamController::class,'index'])->name('admin.index') ;
+     Route::get('/admin/exam', [ExamController::class, 'index'])
+         ->middleware(RequireRole::class . ':admin')
+         ->name('admin.index');
 
+        //    groupe admin routing
+        Route::resource('groupe', GroupeController::class );
+
+        Route::prefix('admin')
+            ->name('admin.')
+            ->middleware(RequireRole::class . ':admin')
+            ->group(function () {
+                Route::resource('students', StudentController::class);
+                Route::resource('teachers', TeacherController::class);
+            });
 
 
 
@@ -39,21 +55,25 @@ Route::middleware('auth')->group(function () {
 
 
      Route::get('/teacher/dashboard',  [DashboardController::class,'dashboard'])->name('teacher.dashboard') ;
-     Route::get('/teacher/exam',[ExamController::class,'index'])->name('teacher.index') ;
-     Route::get('/teacher/create',[ExamController::class,'create'])->name('teacher.create') ;
-     Route::post('/teacher/store',[ExamController::class,'store'])->name('teacher.store') ;
-     Route::get('/teacher/{exam}/edit',[ExamController::class,'edit'])->name('teacher.edit') ;
-     Route::put('/teacher/{exam}',[ExamController::class,'update'])->name('teacher.update') ;
-     Route::delete('/teacher/{exam}',[ExamController::class,'destroy'])->name('teacher.destroy') ;
-
-     Route::patch('/teacher/{exam}',[ExamController::class,'publish'])->name('teacher.publish') ;
-     
-     
-    
+     Route::middleware(RequireRole::class . ':teacher')->group(function () {
+         Route::get('/teacher/exam', [ExamController::class, 'index'])->name('teacher.index');
+         Route::get('/teacher/create', [ExamController::class, 'create'])->name('teacher.create');
+         Route::post('/teacher/store', [ExamController::class, 'store'])->name('teacher.store');
+     });
 
 
-
-
+     Route::get('/teacher/{exam}/edit', [ExamController::class, 'edit'])
+         ->middleware('can:update,exam')
+         ->name('teacher.edit');
+     Route::put('/teacher/{exam}', [ExamController::class, 'update'])
+         ->middleware('can:update,exam')
+         ->name('teacher.update');
+     Route::delete('/teacher/{exam}', [ExamController::class, 'destroy'])
+         ->middleware('can:delete,exam')
+         ->name('teacher.destroy');
+     Route::patch('/teacher/{exam}', [ExamController::class, 'publish'])
+         ->middleware('can:publish,exam')
+         ->name('teacher.publish');
 
 
 });
