@@ -47,7 +47,8 @@ class PasswordChangeTest extends TestCase
         ])->assertRedirect('/dashboard');
 
         // No forced change: the dashboard opens directly.
-        $this->get('/dashboard')->assertOk();
+         $this->get('/dashboard')->assertRedirect('/student/dashboard');
+        $this->get('/student/dashboard')->assertOk();    
         $this->get('/account/password')->assertOk()->assertSee('Change password');
     }
 
