@@ -2,12 +2,14 @@
 
 namespace Database\Factories;
 
+use App\Models\Group;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
+ * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
@@ -44,7 +46,7 @@ class UserFactory extends Factory
     }
 
     // A student with an Apogée number, a birth year and (optionally) a group.
-    public function student(?\App\Models\Group $group = null): static
+    public function student(?Group $group = null): static
     {
         return $this->state(fn () => [
             'role' => 'student',

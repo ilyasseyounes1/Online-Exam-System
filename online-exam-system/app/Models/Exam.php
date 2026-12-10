@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use DateTime;
+use DateTimeInterface;
+use DateTimeZone;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
-use App\Models\Group;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+
 class Exam extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'creator_id',
         'title',
@@ -24,6 +29,7 @@ class Exam extends Model
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'published_at' => 'datetime',
         ];
     }
 
@@ -40,5 +46,33 @@ class Exam extends Model
     public function questions(): HasMany
     {
         return $this->hasMany(Question::class)->orderBy('position');
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
+    public function availabilityStatus(?DateTimeInterface $now = null): string
+    {
+        if (
+            $this->status !== 'open'
+            || ! ($this->starts_at instanceof DateTimeInterface)
+            || ! ($this->ends_at instanceof DateTimeInterface)
+        ) {
+            return 'Closed';
+        }
+
+        $now ??= new DateTime('now', new DateTimeZone(config('app.timezone')));
+
+        if ($now < $this->starts_at) {
+            return 'Upcoming';
+        }
+
+        if ($now <= $this->ends_at) {
+            return 'Available';
+        }
+
+        return 'Closed';
     }
 }

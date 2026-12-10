@@ -2,7 +2,8 @@
     <nav aria-label="Main navigation" class="nav">
         <a href="{{ route('dashboard') }}"
            class="nav-link {{ request()->routeIs('dashboard', 'student.dashboard') ? 'active' : '' }}">Dashboard</a>
-        <a href="#" class="nav-link">My Exams</a>
+        <a href="{{ route('student.exams.index') }}"
+           class="nav-link {{ request()->routeIs('student.exams.*') ? 'active' : '' }}">My Exams</a>
         <a href="#" class="nav-link">My Results</a>
     </nav>
 
