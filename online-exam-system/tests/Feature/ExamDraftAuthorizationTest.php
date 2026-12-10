@@ -7,10 +7,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 class ExamDraftAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
@@ -77,13 +73,13 @@ class ExamDraftAuthorizationTest extends TestCase
         ]);
     }
 
-    public function test_published_exam_is_locked_until_owner_unpublishes_it(): void
+    public function test_published_exam_remains_locked_and_cannot_be_unpublished(): void
     {
         $teacher = User::factory()->create(['role' => 'teacher']);
         $exam = Exam::create([
             'creator_id' => $teacher->id,
             'title' => 'Published exam',
-            'status' => 'live',
+            'status' => 'open',
         ]);
 
         $this->actingAs($teacher)
@@ -100,46 +96,44 @@ class ExamDraftAuthorizationTest extends TestCase
 
         $this->actingAs($teacher)
             ->patch(route('teacher.publish', $exam))
-            ->assertRedirect(route('teacher.index'));
+            ->assertForbidden();
 
         $this->assertDatabaseHas('exams', [
             'id' => $exam->id,
             'title' => 'Published exam',
-            'status' => 'draft',
+            'status' => 'open',
         ]);
 
         $this->actingAs($teacher)
             ->get(route('teacher.index'))
             ->assertOk()
-            ->assertSee('Edit')
-            ->assertSee('Publish')
+            ->assertSee('Open and locked')
             ->assertDontSee('Unpublish');
 
         $this->actingAs($teacher)
             ->put(route('teacher.update', $exam), ['title' => 'Updated after unpublishing'])
-            ->assertRedirect(route('teacher.index'));
+            ->assertForbidden();
 
         $this->assertDatabaseHas('exams', [
             'id' => $exam->id,
-            'title' => 'Updated after unpublishing',
-            'status' => 'draft',
+            'title' => 'Published exam',
+            'status' => 'open',
         ]);
     }
 
-    public function test_published_exam_register_shows_unpublish_without_edit_actions(): void
+    public function test_published_exam_register_shows_locked_state_without_edit_actions(): void
     {
         $teacher = User::factory()->create(['role' => 'teacher']);
         Exam::create([
             'creator_id' => $teacher->id,
             'title' => 'Published exam',
-            'status' => 'live',
+            'status' => 'open',
         ]);
 
         $this->actingAs($teacher)
             ->get(route('teacher.index'))
             ->assertOk()
-            ->assertSee('Unpublish')
-            ->assertDontSee('Published and locked')
+            ->assertSee('Open and locked')
             ->assertDontSee('Edit')
             ->assertDontSee('use Illuminate\\Database\\Eloquent');
     }

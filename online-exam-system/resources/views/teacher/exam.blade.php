@@ -74,14 +74,8 @@
                                         @method('DELETE')
                                         <button type="submit" class="btn-delete">Delete</button>
                                     </form>
-                                @elseif ($exam->status === 'live')
-                                    <form method="POST" action="{{ route('teacher.publish', $exam->id) }}"
-                                        style="display:inline"
-                                        onsubmit="return confirm('Unpublish this exam? It will return to an editable draft.')">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" class="btn-unpublish">Unpublish</button>
-                                    </form>
+                                @elseif ($exam->status === 'open')
+                                    <span>Open and locked</span>
                                 @else
                                     <span>{{ ucfirst($exam->status) }} and locked</span>
                                 @endif

@@ -6,17 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ExamRequest;
 use App\Models\Exam;
 use App\Models\Group;
+use App\Services\ExamPublicationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
-use Illuminate\Support\Facades\Route;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 class ExamController extends Controller
 {
     public function index(Request $request)
@@ -43,7 +40,7 @@ class ExamController extends Controller
             'exams' => $exams,
             'stats' => [
                 'drafts' => $counts->get('draft', 0),
-                'open' => $counts->get('live', 0),
+                'open' => $counts->get('open', 0),
                 'closed' => $counts->get('closed', 0),
             ],
         ]);
@@ -60,9 +57,6 @@ class ExamController extends Controller
         ]);
     }
 
-
-
-
     // Save a new exam with its questions
     public function store(ExamRequest $request)
     {
@@ -74,6 +68,8 @@ class ExamController extends Controller
 
         DB::transaction(function () use ($data, $groupIds, $questions) {
             $exam = Exam::create($data);
+            Exam::query()->whereKey($exam->getKey())->lockForUpdate()->firstOrFail();
+            $this->lockGroups($groupIds);
             $exam->groups()->sync($groupIds);
             $this->saveQuestions($exam, $questions);
         });
@@ -107,12 +103,28 @@ class ExamController extends Controller
         $questions = Arr::pull($data, 'questions', []);
 
         DB::transaction(function () use ($exam, $data, $groupIds, $hasQuestions, $questions) {
-            $exam->update($data);
-            $exam->groups()->sync($groupIds);
+            $lockedExam = Exam::query()->whereKey($exam->getKey())->lockForUpdate()->firstOrFail();
+            Gate::authorize('update', $lockedExam);
+
+            $existingGroupIds = DB::table('exam_group')
+                ->where('exam_id', $lockedExam->getKey())
+                ->orderBy('group_id')
+                ->pluck('group_id')
+                ->all();
+            $this->lockGroups(array_merge($existingGroupIds, $groupIds));
+            DB::table('exam_group')
+                ->where('exam_id', $lockedExam->getKey())
+                ->orderBy('group_id')
+                ->lockForUpdate()
+                ->get();
+
+            $lockedExam->update($data);
+            $lockedExam->groups()->sync($groupIds);
 
             if ($hasQuestions) {
-                $exam->questions()->delete();
-                $this->saveQuestions($exam, $questions);
+                $this->lockQuestionTree($lockedExam);
+                $lockedExam->questions()->delete();
+                $this->saveQuestions($lockedExam, $questions);
             }
         });
 
@@ -122,22 +134,78 @@ class ExamController extends Controller
     public function destroy(Exam $exam)
     {
         Gate::authorize('delete', $exam);
-        $exam->delete();
+
+        DB::transaction(function () use ($exam) {
+            $lockedExam = Exam::query()->whereKey($exam->getKey())->lockForUpdate()->firstOrFail();
+            Gate::authorize('delete', $lockedExam);
+
+            $groupIds = DB::table('exam_group')
+                ->where('exam_id', $lockedExam->getKey())
+                ->orderBy('group_id')
+                ->pluck('group_id')
+                ->all();
+            $this->lockGroups($groupIds);
+            DB::table('exam_group')
+                ->where('exam_id', $lockedExam->getKey())
+                ->orderBy('group_id')
+                ->lockForUpdate()
+                ->get();
+            $this->lockQuestionTree($lockedExam);
+
+            $lockedExam->delete();
+        });
 
         return to_route('teacher.index');
     }
 
-    // Toggle between draft and live
     public function publish(Request $request, Exam $exam)
     {
+        app(ExamPublicationService::class)->publish($request->user(), $exam);
 
-        Gate::authorize('publish', $exam);
+        return redirect()->route(
+            $request->user()->role === 'admin' ? 'admin.index' : 'teacher.index'
+        );
+    }
 
-        $exam->update([
-            'status' => $exam->status === 'live' ? 'draft' : 'live',
-        ]);
+    private function lockGroups(array $groupIds): void
+    {
+        $groupIds = array_values(array_unique(array_map('intval', $groupIds)));
 
-        return redirect()->route('teacher.index');
+        if ($groupIds === []) {
+            return;
+        }
+
+        $lockedCount = Group::query()
+            ->whereIn('id', $groupIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->count();
+
+        if ($lockedCount !== count($groupIds)) {
+            throw ValidationException::withMessages([
+                'groups' => 'One or more selected groups are no longer available.',
+            ]);
+        }
+    }
+
+    private function lockQuestionTree(Exam $exam): void
+    {
+        $questionIds = DB::table('questions')
+            ->where('exam_id', $exam->getKey())
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id')
+            ->all();
+
+        if ($questionIds !== []) {
+            DB::table('choices')
+                ->whereIn('question_id', $questionIds)
+                ->orderBy('question_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+        }
     }
 
     // ----- Helper used by store() and update() -----
