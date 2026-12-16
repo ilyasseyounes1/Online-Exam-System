@@ -73,7 +73,7 @@ class StudentExamsTest extends TestCase
             'student_id' => $student->id,
         ]);
         $this->assertStringContainsString(
-            route('student.exams.attempt', $assignedExam),
+            route('student.exams.start', $assignedExam),
             $response->getContent()
         );
     }
@@ -159,15 +159,15 @@ class StudentExamsTest extends TestCase
             ->assertSee('Closed');
 
         $this->assertStringContainsString(
-            route('student.exams.attempt', $available),
+            route('student.exams.start', $available),
             $response->getContent()
         );
         $this->assertStringNotContainsString(
-            route('student.exams.attempt', $upcoming),
+            route('student.exams.start', $upcoming),
             $response->getContent()
         );
         $this->assertStringNotContainsString(
-            route('student.exams.attempt', $closed),
+            route('student.exams.start', $closed),
             $response->getContent()
         );
     }
@@ -213,6 +213,11 @@ class StudentExamsTest extends TestCase
         $question->choices()->update([
             'text' => 'Visible option',
         ]);
+
+        // EXAM-9: the attempt is started with a POST, then shown with a GET.
+        $this->actingAs($student)
+            ->post(route('student.exams.start', $exam))
+            ->assertRedirect(route('student.exams.attempt', $exam));
 
         $this->actingAs($student)
             ->get(route('student.exams.attempt', $exam))
