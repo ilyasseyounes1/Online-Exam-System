@@ -5,25 +5,32 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\User;
-use DateTime;
-use DateTimeZone;
+use App\Services\AttemptService;
+use DateTimeInterface;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ExamController extends Controller
 {
+    public function __construct(private AttemptService $attempts)
+    {
+    }
+
     public function index(Request $request): View
     {
         $student = $this->student($request);
         $now = $this->currentDateTime();
 
         $exams = $student->enrollments()
-            ->with(['exam:id,title,instructions,starts_at,ends_at,duration_minutes,status'])
+            ->with(['exam:id,title,instructions,starts_at,ends_at,duration_minutes,status', 'attempt'])
             ->orderByDesc('created_at')
             ->get()
             ->map(fn ($enrollment) => [
                 'exam' => $enrollment->exam,
                 'availability' => $enrollment->exam->availabilityStatus($now),
+                // EXAM-9: lets the page show Start, Resume or "Time is up".
+                'attempt' => $enrollment->attempt,
             ]);
 
         return view('student.my-exams', [
@@ -32,7 +39,16 @@ class ExamController extends Controller
         ]);
     }
 
-    public function start(Request $request, Exam $exam): View
+    // EXAM-9: POST — create the attempt (or reuse it) and open the exam page.
+    public function start(Request $request, Exam $exam): RedirectResponse
+    {
+        $this->attempts->start($this->student($request), $exam);
+
+        return to_route('student.exams.attempt', $exam);
+    }
+
+    // EXAM-9: GET — show the running attempt. A refresh keeps the same deadline.
+    public function show(Request $request, Exam $exam): View|RedirectResponse
     {
         $student = $this->student($request);
 
@@ -41,7 +57,20 @@ class ExamController extends Controller
             403
         );
 
-        abort_unless($exam->availabilityStatus($this->currentDateTime()) === 'Available', 403);
+        $attempt = $this->attempts->findFor($student, $exam);
+
+        if ($attempt === null) {
+            // Not started yet: the student must use the Start button (POST).
+            abort_unless($exam->availabilityStatus($this->currentDateTime()) === 'Available', 403);
+
+            return to_route('student.exams.index')
+                ->with('status', 'Start the exam from My Exams first.');
+        }
+
+        if (! $attempt->isOpen()) {
+            return to_route('student.exams.index')
+                ->with('status', 'Time is up for "'.$exam->title.'".');
+        }
 
         $exam->load([
             'questions' => fn ($query) => $query->select([
@@ -63,6 +92,7 @@ class ExamController extends Controller
         return view('student.exam-attempt', [
             'title' => $exam->title,
             'exam' => $exam,
+            'attempt' => $attempt,
         ]);
     }
 
@@ -75,8 +105,9 @@ class ExamController extends Controller
         return $user;
     }
 
-    private function currentDateTime(): DateTime
+    // Laravel's clock (app timezone). Same clock as AttemptService, and tests can freeze it.
+    private function currentDateTime(): DateTimeInterface
     {
-        return new DateTime('now', new DateTimeZone(config('app.timezone')));
+        return now();
     }
 }
