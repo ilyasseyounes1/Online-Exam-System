@@ -7,10 +7,10 @@ use App\Http\Requests\SaveAccountRequest;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-use Illuminate\Support\Facades\Hash;
-use App\Models\Exam;
 class StudentController extends Controller
 {
     public function index(): View
@@ -35,13 +35,18 @@ class StudentController extends Controller
     {
         $validated = $request->validated();
 
-        User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => 'student',
-            'group_id' => $validated['group_id'] ?? null,
-        ]);
+        DB::transaction(function () use ($validated) {
+            $groupId = $validated['group_id'] ?? null;
+            $this->lockGroups($groupId === null ? [] : [$groupId]);
+
+            User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+                'role' => 'student',
+                'group_id' => $groupId,
+            ]);
+        }, 3);
 
         return to_route('admin.students.index')
             ->with('status', 'Student account created.');
@@ -68,15 +73,31 @@ class StudentController extends Controller
         $this->ensureStudent($student);
         $validated = $request->validated();
 
-        $student->name = $validated['name'];
-        $student->email = $validated['email'];
-        $student->group_id = $validated['group_id'] ?? null;
+        $candidateGroupId = $student->group_id;
+        $newGroupId = $validated['group_id'] ?? null;
 
-        if (! empty($validated['password'])) {
-            $student->password = $validated['password'];
-        }
+        DB::transaction(function () use ($student, $validated, $candidateGroupId, $newGroupId) {
+            $this->lockGroups(array_filter([$candidateGroupId, $newGroupId], fn ($id) => $id !== null));
 
-        $student->save();
+            $lockedStudent = User::query()->whereKey($student->getKey())->lockForUpdate()->firstOrFail();
+            $this->ensureStudent($lockedStudent);
+
+            if ($lockedStudent->group_id !== $candidateGroupId) {
+                throw ValidationException::withMessages([
+                    'group_id' => 'The student group changed concurrently. Please retry the update.',
+                ]);
+            }
+
+            $lockedStudent->name = $validated['name'];
+            $lockedStudent->email = $validated['email'];
+            $lockedStudent->group_id = $newGroupId;
+
+            if (! empty($validated['password'])) {
+                $lockedStudent->password = $validated['password'];
+            }
+
+            $lockedStudent->save();
+        }, 3);
 
         return to_route('admin.students.show', $student)
             ->with('status', 'Student account updated.');
@@ -85,7 +106,29 @@ class StudentController extends Controller
     public function destroy(User $student): RedirectResponse
     {
         $this->ensureStudent($student);
-        $student->delete();
+
+        $candidateGroupId = $student->group_id;
+
+        DB::transaction(function () use ($student, $candidateGroupId) {
+            $this->lockGroups($candidateGroupId === null ? [] : [$candidateGroupId]);
+
+            $lockedStudent = User::query()->whereKey($student->getKey())->lockForUpdate()->firstOrFail();
+            $this->ensureStudent($lockedStudent);
+
+            if ($lockedStudent->group_id !== $candidateGroupId) {
+                throw ValidationException::withMessages([
+                    'student' => 'The student group changed concurrently. Please retry the deletion.',
+                ]);
+            }
+
+            if ($lockedStudent->enrollments()->exists()) {
+                throw ValidationException::withMessages([
+                    'student' => 'This student has exam enrollment snapshots and cannot be deleted.',
+                ]);
+            }
+
+            $lockedStudent->delete();
+        }, 3);
 
         return to_route('admin.students.index')
             ->with('status', 'Student account deleted.');
@@ -94,5 +137,27 @@ class StudentController extends Controller
     private function ensureStudent(User $student): void
     {
         abort_unless($student->role === 'student', 404);
+    }
+
+    private function lockGroups(array $groupIds): void
+    {
+        $groupIds = array_values(array_unique(array_map('intval', $groupIds)));
+
+        if ($groupIds === []) {
+            return;
+        }
+
+        $lockedCount = Group::query()
+            ->whereIn('id', $groupIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->count();
+
+        if ($lockedCount !== count($groupIds)) {
+            throw ValidationException::withMessages([
+                'group_id' => 'The selected group is no longer available.',
+            ]);
+        }
     }
 }

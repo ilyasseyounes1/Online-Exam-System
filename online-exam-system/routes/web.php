@@ -8,6 +8,7 @@ use App\Http\Controllers\admin\StudentController;
 use App\Http\Controllers\admin\TeacherController;
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Student\ExamController as StudentExamController;
 
 use App\Http\Middleware\RequireRole;
 
@@ -60,6 +61,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/student/dashboard', [DashboardController::class, 'student'])
         ->middleware(RequireRole::class . ':student')
         ->name('student.dashboard');
+
+    Route::middleware(RequireRole::class . ':student')->group(function () {
+        Route::get('/student/exams', [StudentExamController::class, 'index'])
+            ->name('student.exams.index');
+        Route::get('/student/exams/{exam}/attempt', [StudentExamController::class, 'start'])
+            ->name('student.exams.attempt');
+    });
 
     // ── Teacher ────────────────────────────────────────────
     Route::get('/teacher/dashboard', [DashboardController::class, 'teacher'])

@@ -19,8 +19,8 @@ class ExamPolicy
 
     public function publish(User $user, Exam $exam): bool
     {
-        return $this->isOwnerTeacher($user, $exam)
-            && in_array($exam->status, ['draft', 'live'], true);
+        return $exam->status === 'draft'
+            && ($user->role === 'admin' || $this->isOwnerTeacher($user, $exam));
     }
 
     private function canManageDraft(User $user, Exam $exam): bool
