@@ -520,3 +520,14 @@ body {
 
 .exam-time-up { margin-top: 1rem; border-left: 5px solid #a12626; }
 .exam-time-up h2 { margin: 0 0 .5rem; color: #a12626; }
+
+/* ── EXAM-12: answer save status ─────────────────────────── */
+.exam-save-status {
+    min-height: 1.25rem;
+    margin: .5rem 0 0;
+    font-size: .85rem;
+    color: #5b6b82;
+}
+.exam-save-status[data-state="saved"]::before { content: "✓ "; color: #1f7a3d; }
+.exam-save-status[data-state="saved"] { color: #1f7a3d; }
+.exam-save-status[data-state="error"] { color: #a12626; }
