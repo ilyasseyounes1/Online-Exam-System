@@ -27,12 +27,18 @@
         </div>
     @endif
 
-    {{-- EXAM-30: the questions as a form. Saving the answers comes in EXAM-12.
-         Only ids, prompts and choice texts reach the page: never is_correct. --}}
+    {{-- EXAM-30: the questions as a form. Only ids, prompts and choice texts reach
+         the page: never is_correct.
+         EXAM-12: each change is saved right away (PUT per question), and saved
+         answers are checked again when the page is reloaded. --}}
     <form class="exam-form" data-exam-form onsubmit="return false" novalidate>
+        @csrf
         @forelse ($exam->questions as $question)
             @php($inputType = $question->type === 'multiple' ? 'checkbox' : 'radio')
-            <fieldset class="card exam-question" id="question-{{ $question->id }}">
+            @php($chosen = $selected[$question->id] ?? [])
+            <fieldset class="card exam-question" id="question-{{ $question->id }}"
+                      data-question
+                      data-save-url="{{ route('student.exams.answers.save', [$exam, $question]) }}">
                 <legend>
                     <span class="exam-question-number">Question {{ $loop->iteration }} of {{ $loop->count }}</span>
                     <span class="exam-question-prompt">{{ $question->prompt }}</span>
@@ -49,11 +55,17 @@
                         <label class="exam-choice">
                             <input type="{{ $inputType }}"
                                    name="answers[{{ $question->id }}]{{ $inputType === 'checkbox' ? '[]' : '' }}"
-                                   value="{{ $choice->id }}">
+                                   value="{{ $choice->id }}"
+                                   @checked(in_array($choice->id, $chosen, true))>
                             <span>{{ $choice->text }}</span>
                         </label>
                     @endforeach
                 </div>
+
+                {{-- EXAM-12: "Saving…", "Saved" or an error, read politely by screen readers. --}}
+                <p class="exam-save-status" data-save-status aria-live="polite">
+                    {{ $chosen ? 'Saved' : '' }}
+                </p>
             </fieldset>
         @empty
             <div class="card exam-empty">

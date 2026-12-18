@@ -71,6 +71,11 @@ Route::middleware('auth')->group(function () {
             ->name('student.exams.start');
         Route::get('/student/exams/{exam}/attempt', [StudentExamController::class, 'show'])
             ->name('student.exams.attempt');
+        // EXAM-12: autosave one question's answer. scopeBindings → the question must belong to the exam (else 404).
+        Route::put('/student/exams/{exam}/answers/{question}', [StudentExamController::class, 'saveAnswer'])
+            ->middleware('throttle:120,1')
+            ->scopeBindings()
+            ->name('student.exams.answers.save');
     });
 
     // ── Teacher ────────────────────────────────────────────

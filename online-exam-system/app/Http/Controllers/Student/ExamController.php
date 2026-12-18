@@ -3,18 +3,24 @@
 namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SaveAnswerRequest;
 use App\Models\Exam;
+use App\Models\Question;
 use App\Models\User;
+use App\Services\AnswerService;
 use App\Services\AttemptService;
 use DateTimeInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ExamController extends Controller
 {
-    public function __construct(private AttemptService $attempts)
-    {
+    public function __construct(
+        private AttemptService $attempts,
+        private AnswerService $answers,
+    ) {
     }
 
     public function index(Request $request): View
@@ -93,6 +99,29 @@ class ExamController extends Controller
             'title' => $exam->title,
             'exam' => $exam,
             'attempt' => $attempt,
+            // EXAM-12: answers saved before a refresh come back checked.
+            'selected' => $attempt->selectedChoices(),
+        ]);
+    }
+
+    // EXAM-12: PUT (JSON) — save the answer to one question while the attempt is open.
+    public function saveAnswer(SaveAnswerRequest $request, Exam $exam, Question $question): JsonResponse
+    {
+        $attempt = $this->attempts->findFor($this->student($request), $exam);
+
+        abort_if($attempt === null, 403, 'Start the exam first.');
+
+        // The server clock decides: after the deadline nothing is saved.
+        if (! $attempt->isOpen()) {
+            return response()->json(['message' => 'Time is up. This answer was not saved.'], 409);
+        }
+
+        $answer = $this->answers->save($attempt, $question, $request->choiceIds());
+
+        return response()->json([
+            'question_id' => $question->getKey(),
+            'choice_ids' => $answer?->choice_ids ?? [],
+            'saved_at' => now()->toIso8601String(),
         ]);
     }
 

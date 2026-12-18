@@ -5,6 +5,7 @@ namespace App\Models;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Attempt extends Model
 {
@@ -22,6 +23,20 @@ class Attempt extends Model
     public function enrollment(): BelongsTo
     {
         return $this->belongsTo(Enrollment::class);
+    }
+
+    // EXAM-12: saved answers, one per question.
+    public function answers(): HasMany
+    {
+        return $this->hasMany(Answer::class);
+    }
+
+    // EXAM-12: [question_id => [choice_id, ...]] to re-check the inputs after a refresh.
+    public function selectedChoices(): array
+    {
+        return $this->answers->mapWithKeys(fn (Answer $answer) => [
+            $answer->question_id => array_map('intval', $answer->choice_ids),
+        ])->all();
     }
 
     // EXAM-9: an attempt is open until it is submitted or its deadline passes.
