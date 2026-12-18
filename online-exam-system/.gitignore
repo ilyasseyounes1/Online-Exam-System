@@ -21,7 +21,4 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
-package-lock.json
-composer.lock
-.env.example
 .env

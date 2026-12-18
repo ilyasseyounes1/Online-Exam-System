@@ -1,5 +1,7 @@
 # Online Exam System
 
+[![CI](https://github.com/ilyasseyounes1/Online-Exam-System/actions/workflows/ci.yml/badge.svg)](https://github.com/ilyasseyounes1/Online-Exam-System/actions/workflows/ci.yml)
+
 A web platform for creating, taking, and automatically grading online exams. A Master's in Information Systems Engineering (ISI) project at the Faculty of Sciences Semlalia, Cadi Ayyad University.
 
 This README describes the planned features and structure for V1.
@@ -130,6 +132,39 @@ Once the Laravel project has been initialized, install **PHP**, **Composer**, **
    npm run dev
    php artisan schedule:work
    ```
+
+## Run with Docker (optional)
+
+Docker is **not** needed for daily work: the local setup above keeps working as before. Use Docker when you want the whole app (web server, MySQL, scheduler) with one command, for example on a machine without PHP or MySQL, or for a demo.
+
+From the `online-exam-system` folder:
+
+```bash
+cp .env.example .env
+php artisan key:generate        # or: docker compose run --rm app php artisan key:generate --show, then paste it into .env
+docker compose up -d --build    # http://localhost:8000
+docker compose exec app php artisan db:seed   # demo accounts
+```
+
+| Service | What it runs | Port on your PC |
+| --- | --- | --- |
+| `app` | PHP 8.3 + Apache, runs the migrations on start | `8000` |
+| `db` | MySQL 8.0, data kept in the `db-data` volume | `3307` |
+| `scheduler` | `php artisan schedule:work` | none |
+
+Only MySQL, keeping `php artisan serve` locally: `docker compose up -d db`, then set `DB_PORT=3307`, `DB_USERNAME=exam`, `DB_PASSWORD=exam_local_only` in `.env`.
+
+Stop everything with `docker compose down` (add `-v` to also delete the database).
+
+## CI/CD
+
+| Workflow | When | What it does |
+| --- | --- | --- |
+| [`ci.yml`](.github/workflows/ci.yml) | Every push and pull request | Installs dependencies, builds the assets, runs the test suite on PHP 8.3 + MySQL 8 |
+| [`docker.yml`](.github/workflows/docker.yml) | Pull requests to `main` | Checks that the Docker image builds |
+| | Every merge to `main` | Publishes the image to `ghcr.io/ilyasseyounes1/online-exam-system` (`latest` and the commit SHA) |
+
+`composer.lock` and `package-lock.json` are committed so CI, Docker and every developer install the same versions. After adding a package, commit the updated lock file.
 
 ## CSV templates
 
