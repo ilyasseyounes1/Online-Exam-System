@@ -461,3 +461,62 @@ body {
 .exam-question li {
     margin: .5rem 0;
 }
+
+/* EXAM-30: exam page timer and question form */
+.sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.exam-timer {
+    position: sticky;
+    top: 1rem;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .4rem 1rem;
+    margin-top: 1rem;
+    padding: 1rem 1.25rem;
+    border-left: 5px solid #1758be;
+}
+.exam-timer-label { font-weight: 600; color: #4a5b78; }
+.exam-timer-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #183451;
+}
+.exam-timer-deadline { margin-left: auto; color: #4a5b78; }
+.exam-timer.is-warning { border-left-color: #b7791f; background: #fff8e6; }
+.exam-timer.is-warning .exam-timer-value { color: #8a5a10; }
+.exam-timer.is-danger { border-left-color: #a12626; background: #fdecea; }
+.exam-timer.is-danger .exam-timer-value { color: #a12626; }
+
+.exam-form { margin: 0; }
+.exam-question { border: 1px solid var(--border); min-width: 0; }
+.exam-question legend { display: flex; flex-direction: column; gap: .25rem; padding: 0; float: left; width: 100%; }
+.exam-question legend + * { clear: both; }
+.exam-question-number { font-size: .85rem; font-weight: 600; color: #4a5b78; }
+.exam-question-prompt { font-size: 1.15rem; font-weight: 700; color: #183451; }
+.exam-question-meta { margin: .4rem 0 .8rem; color: #4a5b78; }
+
+.exam-choices { display: grid; gap: .5rem; }
+.exam-choice {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .7rem .9rem;
+    border: 1px solid #d5e1ef;
+    border-radius: 8px;
+    background: #f8fafd;
+    cursor: pointer;
+}
+.exam-choice:hover { border-color: #1758be; }
+.exam-choice:has(input:checked) { border-color: #1758be; background: #eaf1fd; }
+.exam-choice:has(input:focus-visible) { outline: 2px solid #1758be; outline-offset: 2px; }
+.exam-choice input { width: 1.1rem; height: 1.1rem; accent-color: #1758be; }
+.exam-form[aria-disabled="true"] .exam-choice { opacity: .6; cursor: not-allowed; }
+
+.exam-time-up { margin-top: 1rem; border-left: 5px solid #a12626; }
+.exam-time-up h2 { margin: 0 0 .5rem; color: #a12626; }

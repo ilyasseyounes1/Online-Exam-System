@@ -39,4 +39,29 @@ class Attempt extends Model
 
         return max(0, $this->deadline_at->getTimestamp() - $now->getTimestamp());
     }
+
+    // EXAM-30: "29:59" or "1:05:00". Same format as the JavaScript countdown.
+    public function timeRemainingLabel(?DateTimeInterface $now = null): string
+    {
+        $seconds = $this->secondsRemaining($now);
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $secs = $seconds % 60;
+
+        return $hours > 0
+            ? sprintf('%d:%02d:%02d', $hours, $minutes, $secs)
+            : sprintf('%02d:%02d', $minutes, $secs);
+    }
+
+    // EXAM-30: timer colour. Warning under 5 minutes, danger under 1 minute.
+    public function timerState(?DateTimeInterface $now = null): string
+    {
+        $seconds = $this->secondsRemaining($now);
+
+        return match (true) {
+            $seconds <= 60 => 'danger',
+            $seconds <= 300 => 'warning',
+            default => 'normal',
+        };
+    }
 }
