@@ -23,8 +23,11 @@ class FinalizeExpiredAttempts extends Command
             ->orderBy('id')
             ->chunkById(100, function ($attempts) use ($finalizer, &$processed): void {
                 foreach ($attempts as $attempt) {
-                    $finalizer->expire($attempt);
-                    $processed++;
+                    // A student may have submitted after this batch was loaded.
+                    $result = $finalizer->expire($attempt);
+                    if ($result?->wasChanged('submitted_at')) {
+                        $processed++;
+                    }
                 }
             });
 
