@@ -30,6 +30,7 @@ class Exam extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'published_at' => 'datetime',
+            'results_published_at' => 'datetime',
         ];
     }
 
@@ -51,6 +52,12 @@ class Exam extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function hasEnded(): bool
+    {
+        return $this->status === 'closed'
+            || ($this->status === 'open' && $this->ends_at?->isPast());
     }
 
     public function availabilityStatus(?DateTimeInterface $now = null): string

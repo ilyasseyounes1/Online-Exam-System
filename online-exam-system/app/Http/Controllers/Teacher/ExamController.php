@@ -168,6 +168,43 @@ class ExamController extends Controller
         );
     }
 
+    public function publishResults(Exam $exam)
+    {
+        DB::transaction(function () use ($exam) {
+            $lockedExam = Exam::lockForUpdate()->findOrFail($exam->id);
+
+            if ($lockedExam->results_published_at !== null) {
+                return;
+            }
+
+            if (! $lockedExam->hasEnded()) {
+                throw ValidationException::withMessages([
+                    'results' => 'Wait until the exam has closed before publishing results.',
+                ]);
+            }
+
+            // AttemptService locks the same enrollments when students start an attempt.
+            $enrollments = $lockedExam->enrollments()->lockForUpdate()->with('attempt')->get();
+            foreach ($enrollments as $enrollment) {
+                $attempt = $enrollment->attempt;
+                if ($attempt === null) {
+                    continue;
+                }
+
+                if ($attempt->submitted_at === null || $attempt->score === null || $attempt->max_score === null) {
+                    throw ValidationException::withMessages([
+                        'results' => 'Wait until every started attempt has been submitted and graded.',
+                    ]);
+                }
+            }
+
+            $lockedExam->results_published_at = now();
+            $lockedExam->save();
+        });
+
+        return to_route('teacher.results', $exam);
+    }
+
     public function results(Request $request, Exam $exam)
     {
         Gate::authorize('viewResults', $exam);
@@ -182,7 +219,7 @@ class ExamController extends Controller
             $enrollment->setAttribute('participation_status', match (true) {
                 $attempt?->submitted_at !== null => 'Completed',
                 $attempt !== null => 'In Progress',
-                $exam->status === 'closed' => 'Absent',
+                $exam->hasEnded() => 'Absent',
                 default => 'Not Started',
             });
         });

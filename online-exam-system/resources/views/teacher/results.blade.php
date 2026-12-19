@@ -7,6 +7,25 @@
     </div>
 
     <div class="card">
+        @if ($exam->results_published_at)
+            <p>Results published on {{ $exam->results_published_at->format('Y-m-d H:i:s') }}</p>
+        @elseif (! $exam->hasEnded())
+            <p>Results can be published after the exam closes.</p>
+        @else
+            @error('results')
+                <p role="alert">{{ $message }}</p>
+            @enderror
+            @can('publishResults', $exam)
+                <form method="POST" action="{{ route('teacher.results.publish', $exam) }}">
+                    @csrf
+                    @method('PATCH')
+                    <button class="btn btn-primary" type="submit">Publish results</button>
+                </form>
+            @endcan
+        @endif
+    </div>
+
+    <div class="card">
         <table class="table">
             <thead>
                 <tr>

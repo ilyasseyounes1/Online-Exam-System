@@ -28,6 +28,11 @@ class ExamPolicy
         return $user->role === 'admin' || $this->isOwnerTeacher($user, $exam);
     }
 
+    public function publishResults(User $user, Exam $exam): bool
+    {
+        return $this->viewResults($user, $exam);
+    }
+
     private function canManageDraft(User $user, Exam $exam): bool
     {
         return $this->isOwnerTeacher($user, $exam)
