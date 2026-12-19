@@ -71,6 +71,12 @@ Route::middleware('auth')->group(function () {
             ->name('student.exams.start');
         Route::get('/student/exams/{exam}/attempt', [StudentExamController::class, 'show'])
             ->name('student.exams.attempt');
+        Route::post('/student/exams/{exam}/submit', [StudentExamController::class, 'submit'])
+            ->middleware('throttle:10,1')
+            ->name('student.exams.submit');
+        Route::post('/student/exams/{exam}/expire', [StudentExamController::class, 'expire'])
+            ->middleware('throttle:30,1')
+            ->name('student.exams.expire');
         // EXAM-12: autosave one question's answer. scopeBindings → the question must belong to the exam (else 404).
         Route::put('/student/exams/{exam}/answers/{question}', [StudentExamController::class, 'saveAnswer'])
             ->middleware('throttle:120,1')
@@ -92,6 +98,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/teacher/{exam}/edit', [ExamController::class, 'edit'])
         ->middleware('can:update,exam')
         ->name('teacher.edit');
+    Route::get('/teacher/{exam}/results', [ExamController::class, 'results'])
+        ->middleware('can:viewResults,exam')
+        ->name('teacher.results');
     Route::put('/teacher/{exam}', [ExamController::class, 'update'])
         ->middleware('can:update,exam')
         ->name('teacher.update');

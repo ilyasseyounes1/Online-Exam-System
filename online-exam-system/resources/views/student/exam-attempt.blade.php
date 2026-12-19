@@ -10,6 +10,7 @@
          data-exam-timer
          data-deadline="{{ $attempt->deadline_at->toIso8601String() }}"
          data-seconds-remaining="{{ $attempt->secondsRemaining() }}"
+         data-expire-url="{{ route('student.exams.expire', $exam) }}"
          data-expired-url="{{ route('student.exams.index') }}">
         <span class="exam-timer-label">Time left</span>
         <span class="exam-timer-value" data-timer-display>{{ $attempt->timeRemainingLabel() }}</span>
@@ -72,6 +73,12 @@
                 <p>This exam has no questions.</p>
             </div>
         @endforelse
+    </form>
+
+    <form method="POST" action="{{ route('student.exams.submit', $exam) }}" class="exam-submit-form"
+          onsubmit="return confirm('Submit this exam now? You will not be able to change your answers.')">
+        @csrf
+        <button type="submit" class="btn btn-primary" data-submit-exam disabled>Submit exam</button>
     </form>
 
     <div class="card exam-time-up" data-timer-expired hidden>

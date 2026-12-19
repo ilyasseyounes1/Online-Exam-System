@@ -19,7 +19,7 @@ const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
 
 const pending = new Set(); // questions with unsaved changes
 
-function setupQuestion(fieldset, csrfToken) {
+function setupQuestion(fieldset, csrfToken, onPendingChange) {
     const url = fieldset.dataset.saveUrl;
     const status = fieldset.querySelector('[data-save-status]');
 
@@ -69,12 +69,14 @@ function setupQuestion(fieldset, csrfToken) {
             attempt = 0;
             if (dirty) return send(); // the student changed it meanwhile: send the latest
             pending.delete(fieldset);
+            onPendingChange();
             show('Saved', 'saved');
             return;
         }
 
         if (response?.status === 409) {
             pending.clear();
+            onPendingChange();
             show('Time is up. This answer was not saved.', 'error');
             window.location.reload(); // the server sends the student back to My Exams
             return;
@@ -87,7 +89,6 @@ function setupQuestion(fieldset, csrfToken) {
 
         if (response?.status === 422) {
             const body = await response.json().catch(() => ({}));
-            pending.delete(fieldset);
             show(body.message || 'This answer could not be saved.', 'error');
             return;
         }
@@ -105,6 +106,7 @@ function setupQuestion(fieldset, csrfToken) {
 
     fieldset.addEventListener('change', () => {
         pending.add(fieldset);
+        onPendingChange();
         show('Saving…', 'saving');
         clearTimeout(debounceId);
         debounceId = setTimeout(send, DEBOUNCE_MS);
@@ -115,7 +117,15 @@ const form = document.querySelector('[data-exam-form]');
 
 if (form) {
     const csrfToken = form.querySelector('input[name="_token"]')?.value ?? '';
-    form.querySelectorAll('[data-question]').forEach((fieldset) => setupQuestion(fieldset, csrfToken));
+    const submitButton = document.querySelector('[data-submit-exam]');
+    const updateSubmitButton = () => {
+        if (submitButton) submitButton.disabled = pending.size > 0;
+    };
+
+    form.querySelectorAll('[data-question]').forEach((fieldset) =>
+        setupQuestion(fieldset, csrfToken, updateSubmitButton)
+    );
+    updateSubmitButton();
 
     // Warn before leaving the page while an answer is still unsaved.
     window.addEventListener('beforeunload', (event) => {
@@ -124,4 +134,5 @@ if (form) {
             event.returnValue = '';
         }
     });
+
 }
