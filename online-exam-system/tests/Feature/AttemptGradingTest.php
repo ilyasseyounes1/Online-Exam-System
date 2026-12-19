@@ -48,7 +48,7 @@ class AttemptGradingTest extends TestCase
         $this->actingAs($student)
             ->post(route('student.exams.submit', $exam))
             ->assertRedirect(route('student.exams.index'))
-            ->assertSessionHas('status', 'Exam submitted. Score: 5.00 / 10.00.');
+            ->assertSessionHas('status', 'Exam submitted. Results pending.');
 
         $this->assertDatabaseHas('attempts', [
             'id' => $attempt->id,
@@ -153,7 +153,9 @@ class AttemptGradingTest extends TestCase
         $this->actingAs($expiredStudent)
             ->postJson(route('student.exams.expire', $exam))
             ->assertOk()
-            ->assertJson(['score' => '2.00', 'max_score' => '4.00']);
+            ->assertJsonStructure(['submitted_at'])
+            ->assertJsonMissingPath('score')
+            ->assertJsonMissingPath('max_score');
 
         $manualAttempt->refresh();
         $expiredAttempt->refresh();
@@ -200,7 +202,7 @@ class AttemptGradingTest extends TestCase
 
         $this->actingAs($student)
             ->post(route('student.exams.submit', $exam))
-            ->assertSessionHas('status', 'Exam submitted. Score: 3.00 / 3.00.');
+            ->assertSessionHas('status', 'Exam submitted. Results pending.');
 
         $this->assertSame('3.00', $attempt->fresh()->score);
         $this->assertTrue($submittedAt->equalTo($attempt->fresh()->submitted_at));
