@@ -101,6 +101,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/teacher/{exam}/results', [ExamController::class, 'results'])
         ->middleware('can:viewResults,exam')
         ->name('teacher.results');
+    Route::patch('/teacher/{exam}/results', [ExamController::class, 'publishResults'])
+        ->middleware('can:publishResults,exam')
+        ->name('teacher.results.publish');
     Route::put('/teacher/{exam}', [ExamController::class, 'update'])
         ->middleware('can:update,exam')
         ->name('teacher.update');

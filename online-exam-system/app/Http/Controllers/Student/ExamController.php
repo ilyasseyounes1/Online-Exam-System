@@ -143,6 +143,10 @@ class ExamController extends Controller
 
         $finalAttempt = $this->finalizer->submit($attempt);
 
+        if ($exam->results_published_at === null) {
+            return to_route('student.exams.index')->with('status', 'Exam submitted. Results pending.');
+        }
+
         return to_route('student.exams.index')->with(
             'status',
             'Exam submitted. Score: '.$finalAttempt->score.' / '.$finalAttempt->max_score.'.'
@@ -162,11 +166,15 @@ class ExamController extends Controller
             return response()->json(['message' => 'The attempt deadline has not passed.'], 409);
         }
 
-        return response()->json([
+        $result = [
             'submitted_at' => $finalAttempt->submitted_at?->toIso8601String(),
-            'score' => $finalAttempt->score,
-            'max_score' => $finalAttempt->max_score,
-        ]);
+        ];
+        if ($exam->results_published_at !== null) {
+            $result['score'] = $finalAttempt->score;
+            $result['max_score'] = $finalAttempt->max_score;
+        }
+
+        return response()->json($result);
     }
 
     private function student(Request $request): User
