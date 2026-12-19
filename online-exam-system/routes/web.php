@@ -65,6 +65,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware(RequireRole::class . ':student')->group(function () {
         Route::get('/student/exams', [StudentExamController::class, 'index'])
             ->name('student.exams.index');
+        Route::get('/student/results', [StudentExamController::class, 'results'])
+            ->name('student.results');
         // EXAM-9: POST starts (or resumes) the timed attempt, GET shows it.
         Route::post('/student/exams/{exam}/start', [StudentExamController::class, 'start'])
             ->middleware('throttle:10,1')

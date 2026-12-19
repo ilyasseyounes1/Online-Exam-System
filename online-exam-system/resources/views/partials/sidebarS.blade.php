@@ -4,7 +4,8 @@
            class="nav-link {{ request()->routeIs('dashboard', 'student.dashboard') ? 'active' : '' }}">Dashboard</a>
         <a href="{{ route('student.exams.index') }}"
            class="nav-link {{ request()->routeIs('student.exams.*') ? 'active' : '' }}">My Exams</a>
-        <a href="#" class="nav-link">My Results</a>
+        <a href="{{ route('student.results') }}"
+           class="nav-link {{ request()->routeIs('student.results') ? 'active' : '' }}">My Results</a>
     </nav>
 
     <div class="sidebar-bottom">
