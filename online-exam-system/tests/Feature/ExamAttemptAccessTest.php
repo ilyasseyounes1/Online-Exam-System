@@ -124,10 +124,11 @@ class ExamAttemptAccessTest extends TestCase
         $this->post(route('logout'));
         $this->logOut();
 
-        $this->actingAs($student)->get(route('student.exams.attempt', $exam))
+        $html = $this->actingAs($student)->get(route('student.exams.attempt', $exam))
             ->assertOk()
             ->assertSee('data-seconds-remaining="1500"', false)
-            ->assertSee('value="'.$question->choices[1]->id.'"'.PHP_EOL, false);
+            ->getContent();
+        $this->assertChecked($html, $question->choices[1]->id);
 
         $this->assertTrue($deadline->equalTo($this->attemptOf($student)->deadline_at));
     }
@@ -197,11 +198,12 @@ class ExamAttemptAccessTest extends TestCase
         )->assertOk();
 
         for ($i = 0; $i < 3; $i++) {
-            $this->actingAs($student)->get(route('student.exams.attempt', $exam))
+            $html = $this->actingAs($student)->get(route('student.exams.attempt', $exam))
                 ->assertOk()
                 ->assertSee('data-seconds-remaining="1380"', false)
                 ->assertSee('>23:00<', false)
-                ->assertSee('value="'.$rabat->id.'"'.PHP_EOL, false);
+                ->getContent();
+            $this->assertChecked($html, $rabat->id);
         }
 
         $this->assertSame(1, Attempt::count());
@@ -253,6 +255,13 @@ class ExamAttemptAccessTest extends TestCase
         Enrollment::factory()->snapshotFor($exam, $student, $group)->create();
 
         return $student;
+    }
+
+    // The input with this choice id is rendered with "checked".
+    // A regex, so any line ending (\n on Linux, \r\n on Windows) matches.
+    private function assertChecked(string $html, int $choiceId): void
+    {
+        $this->assertMatchesRegularExpression('/value="'.$choiceId.'"\s+checked/', $html);
     }
 
     // Forget the logged-in user, as a new browser session would.
