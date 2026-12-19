@@ -67,7 +67,10 @@ function setupQuestion(fieldset, csrfToken, onPendingChange) {
 
         if (response?.ok) {
             attempt = 0;
-            if (dirty) return send(); // the student changed it meanwhile: send the latest
+            if (dirty) {
+                clearTimeout(debounceId);
+                return send();
+            }
             pending.delete(fieldset);
             onPendingChange();
             show('Saved', 'saved');
@@ -96,7 +99,8 @@ function setupQuestion(fieldset, csrfToken, onPendingChange) {
         // Network error, 5xx or 429: try again a few times, then when back online.
         if (attempt < RETRY_DELAYS_MS.length) {
             show('Not saved yet. Retrying…', 'error');
-            setTimeout(send, RETRY_DELAYS_MS[attempt++]);
+            clearTimeout(debounceId);
+            debounceId = setTimeout(send, RETRY_DELAYS_MS[attempt++]);
         } else {
             attempt = 0;
             show('Not saved. Check your connection; it will retry when you are back online.', 'error');
@@ -107,6 +111,8 @@ function setupQuestion(fieldset, csrfToken, onPendingChange) {
     fieldset.addEventListener('change', () => {
         pending.add(fieldset);
         onPendingChange();
+        // A previous response must not unlock submission during the debounce delay.
+        if (inFlight) dirty = true;
         show('Saving…', 'saving');
         clearTimeout(debounceId);
         debounceId = setTimeout(send, DEBOUNCE_MS);
@@ -118,18 +124,30 @@ const form = document.querySelector('[data-exam-form]');
 if (form) {
     const csrfToken = form.querySelector('input[name="_token"]')?.value ?? '';
     const submitButton = document.querySelector('[data-submit-exam]');
+    const questions = [...form.querySelectorAll('[data-question]')];
+    const counter = document.querySelector('[data-unanswered]');
     const updateSubmitButton = () => {
-        if (submitButton) submitButton.disabled = pending.size > 0;
+        counter.textContent = questions.filter(q => !q.querySelector('input:checked')).length;
+        submitButton.disabled = pending.size > 0 || form.getAttribute('aria-disabled') === 'true';
     };
 
-    form.querySelectorAll('[data-question]').forEach((fieldset) =>
+    questions.forEach((fieldset) =>
         setupQuestion(fieldset, csrfToken, updateSubmitButton)
     );
     updateSubmitButton();
 
+    submitButton.form.addEventListener('submit', (event) => {
+        const message = `Unanswered questions: ${counter.textContent}. Submit now? You cannot change your answers afterwards.`;
+        if (submitButton.disabled || !window.confirm(message)) {
+            event.preventDefault();
+            return;
+        }
+        submitButton.disabled = true;
+    });
+
     // Warn before leaving the page while an answer is still unsaved.
     window.addEventListener('beforeunload', (event) => {
-        if (pending.size > 0) {
+        if (pending.size > 0 && form.getAttribute('aria-disabled') !== 'true') {
             event.preventDefault();
             event.returnValue = '';
         }

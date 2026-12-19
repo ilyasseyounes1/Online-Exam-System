@@ -75,9 +75,9 @@
         @endforelse
     </form>
 
-    <form method="POST" action="{{ route('student.exams.submit', $exam) }}" class="exam-submit-form"
-          onsubmit="return confirm('Submit this exam now? You will not be able to change your answers.')">
+    <form method="POST" action="{{ route('student.exams.submit', $exam) }}" class="exam-submit-form">
         @csrf
+        <p aria-live="polite">Unanswered questions: <strong data-unanswered>{{ $exam->questions->count() - count($selected) }}</strong></p>
         <button type="submit" class="btn btn-primary" data-submit-exam disabled>Submit exam</button>
     </form>
 

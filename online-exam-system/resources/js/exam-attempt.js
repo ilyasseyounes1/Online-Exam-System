@@ -76,6 +76,8 @@ function startExamTimer(timer) {
             form.setAttribute('aria-disabled', 'true');
         }
         if (expiredPanel) expiredPanel.hidden = false;
+        const submitButton = document.querySelector('[data-submit-exam]');
+        if (submitButton) submitButton.disabled = true;
 
         const redirect = () => {
             if (expiredUrl) {

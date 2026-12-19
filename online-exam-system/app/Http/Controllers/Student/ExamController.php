@@ -75,6 +75,10 @@ class ExamController extends Controller
         }
 
         if (! $attempt->isOpen()) {
+            if ($attempt->submitted_at !== null && $attempt->submitted_at->lt($attempt->deadline_at)) {
+                return to_route('student.exams.index')->with('status', 'Exam already submitted.');
+            }
+
             if ($attempt->submitted_at === null) {
                 $this->finalizer->expire($attempt);
             }
