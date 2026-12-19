@@ -35,6 +35,8 @@ function startExamTimer(timer) {
     const announce = timer.querySelector('[data-timer-announce]');
     const form = document.querySelector('[data-exam-form]');
     const expiredPanel = document.querySelector('[data-timer-expired]');
+    const csrfToken = form?.querySelector('input[name="_token"]')?.value ?? '';
+    const expireUrl = timer.dataset.expireUrl;
     const expiredUrl = timer.dataset.expiredUrl;
 
     const initialSeconds = Number(timer.dataset.secondsRemaining) || 0;
@@ -75,9 +77,34 @@ function startExamTimer(timer) {
         }
         if (expiredPanel) expiredPanel.hidden = false;
 
-        if (expiredUrl) {
-            setTimeout(() => window.location.assign(expiredUrl), REDIRECT_DELAY_MS);
+        const redirect = () => {
+            if (expiredUrl) {
+                setTimeout(() => window.location.assign(expiredUrl), REDIRECT_DELAY_MS);
+            }
+        };
+
+        if (!expireUrl) {
+            redirect();
+            return;
         }
+
+        fetch(expireUrl, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            credentials: 'same-origin',
+        }).then((response) => {
+            if (!response.ok) {
+                throw new Error(`Attempt finalization failed with status ${response.status}.`);
+            }
+        }).catch(() => {
+            if (announce) {
+                announce.textContent = 'Automatic submission could not be confirmed. Your attempt will be finalized by the server.';
+            }
+        }).finally(redirect);
     }
 
     function tick() {

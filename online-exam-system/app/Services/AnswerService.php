@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Answer;
 use App\Models\Attempt;
 use App\Models\Question;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,29 +26,38 @@ class AnswerService
         $choiceIds = array_values(array_unique(array_map('intval', $choiceIds)));
         sort($choiceIds);
 
-        if ($choiceIds === []) {
-            $attempt->answers()->where('question_id', $question->getKey())->delete();
+        return DB::transaction(function () use ($attempt, $question, $choiceIds) {
+            $lockedAttempt = Attempt::query()
+                ->whereKey($attempt->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            return null;
-        }
+            abort_unless($lockedAttempt->isOpen(), 409, 'Time is up. This answer was not saved.');
 
-        if ($question->type !== 'multiple' && count($choiceIds) > 1) {
-            throw ValidationException::withMessages([
-                'choice_ids' => 'This question accepts only one answer.',
-            ]);
-        }
+            if ($choiceIds === []) {
+                $lockedAttempt->answers()->where('question_id', $question->getKey())->delete();
 
-        $validIds = $question->choices()->whereIn('id', $choiceIds)->count();
+                return null;
+            }
 
-        if ($validIds !== count($choiceIds)) {
-            throw ValidationException::withMessages([
-                'choice_ids' => 'One of the selected choices does not belong to this question.',
-            ]);
-        }
+            if ($question->type !== 'multiple' && count($choiceIds) > 1) {
+                throw ValidationException::withMessages([
+                    'choice_ids' => 'This question accepts only one answer.',
+                ]);
+            }
 
-        return $attempt->answers()->updateOrCreate(
-            ['question_id' => $question->getKey()],
-            ['choice_ids' => $choiceIds],
-        );
+            $validIds = $question->choices()->whereIn('id', $choiceIds)->count();
+
+            if ($validIds !== count($choiceIds)) {
+                throw ValidationException::withMessages([
+                    'choice_ids' => 'One of the selected choices does not belong to this question.',
+                ]);
+            }
+
+            return $lockedAttempt->answers()->updateOrCreate(
+                ['question_id' => $question->getKey()],
+                ['choice_ids' => $choiceIds],
+            );
+        }, 3);
     }
 }

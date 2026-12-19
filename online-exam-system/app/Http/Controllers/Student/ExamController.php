@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\Question;
 use App\Models\User;
 use App\Services\AnswerService;
+use App\Services\AttemptFinalizer;
 use App\Services\AttemptService;
 use DateTimeInterface;
 use Illuminate\Http\JsonResponse;
@@ -20,8 +21,8 @@ class ExamController extends Controller
     public function __construct(
         private AttemptService $attempts,
         private AnswerService $answers,
-    ) {
-    }
+        private AttemptFinalizer $finalizer,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -74,6 +75,10 @@ class ExamController extends Controller
         }
 
         if (! $attempt->isOpen()) {
+            if ($attempt->submitted_at === null) {
+                $this->finalizer->expire($attempt);
+            }
+
             return to_route('student.exams.index')
                 ->with('status', 'Time is up for "'.$exam->title.'".');
         }
@@ -113,6 +118,10 @@ class ExamController extends Controller
 
         // The server clock decides: after the deadline nothing is saved.
         if (! $attempt->isOpen()) {
+            if ($attempt->submitted_at === null) {
+                $this->finalizer->expire($attempt);
+            }
+
             return response()->json(['message' => 'Time is up. This answer was not saved.'], 409);
         }
 
@@ -122,6 +131,41 @@ class ExamController extends Controller
             'question_id' => $question->getKey(),
             'choice_ids' => $answer?->choice_ids ?? [],
             'saved_at' => now()->toIso8601String(),
+        ]);
+    }
+
+    public function submit(Request $request, Exam $exam): RedirectResponse
+    {
+        $student = $this->student($request);
+        $attempt = $this->attempts->findFor($student, $exam);
+
+        abort_if($attempt === null, 403, 'Start the exam first.');
+
+        $finalAttempt = $this->finalizer->submit($attempt);
+
+        return to_route('student.exams.index')->with(
+            'status',
+            'Exam submitted. Score: '.$finalAttempt->score.' / '.$finalAttempt->max_score.'.'
+        );
+    }
+
+    public function expire(Request $request, Exam $exam): JsonResponse
+    {
+        $student = $this->student($request);
+        $attempt = $this->attempts->findFor($student, $exam);
+
+        abort_if($attempt === null, 403, 'Start the exam first.');
+
+        $finalAttempt = $this->finalizer->expire($attempt);
+
+        if ($finalAttempt === null) {
+            return response()->json(['message' => 'The attempt deadline has not passed.'], 409);
+        }
+
+        return response()->json([
+            'submitted_at' => $finalAttempt->submitted_at?->toIso8601String(),
+            'score' => $finalAttempt->score,
+            'max_score' => $finalAttempt->max_score,
         ]);
     }
 

@@ -9,7 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Attempt extends Model
 {
-    protected $fillable = ['enrollment_id', 'started_at', 'deadline_at', 'submitted_at'];
+    protected $fillable = [
+        'enrollment_id',
+        'started_at',
+        'deadline_at',
+        'submitted_at',
+        'score',
+        'max_score',
+    ];
 
     protected function casts(): array
     {
@@ -17,6 +24,8 @@ class Attempt extends Model
             'started_at' => 'datetime',
             'deadline_at' => 'datetime',
             'submitted_at' => 'datetime',
+            'score' => 'decimal:2',
+            'max_score' => 'decimal:2',
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ExamRequest;
+use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\Group;
 use App\Services\ExamPublicationService;
@@ -165,6 +166,32 @@ class ExamController extends Controller
         return redirect()->route(
             $request->user()->role === 'admin' ? 'admin.index' : 'teacher.index'
         );
+    }
+
+    public function results(Request $request, Exam $exam)
+    {
+        Gate::authorize('viewResults', $exam);
+
+        $enrollments = $exam->enrollments()
+            ->with(['student', 'group', 'attempt'])
+            ->orderBy('student_id')
+            ->get();
+
+        $enrollments->each(function (Enrollment $enrollment) use ($exam): void {
+            $attempt = $enrollment->attempt;
+            $enrollment->setAttribute('participation_status', match (true) {
+                $attempt?->submitted_at !== null => 'Completed',
+                $attempt !== null => 'In Progress',
+                $exam->status === 'closed' => 'Absent',
+                default => 'Not Started',
+            });
+        });
+
+        return view('teacher.results', [
+            'exam' => $exam,
+            'enrollments' => $enrollments,
+            'isAdmin' => $request->user()->role === 'admin',
+        ]);
     }
 
     private function lockGroups(array $groupIds): void

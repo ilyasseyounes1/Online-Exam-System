@@ -31,8 +31,8 @@
                         <th>Created by</th>
                     @endif
                     <th>Status</th>
-
                     <th>Completed</th>
+                    <th>Results</th>
                     @if (!$isAdmin)
                         <th>Action</th>
                     @endif
@@ -55,6 +55,13 @@
 
                         <td>{{ $exam['status'] }}</td>
                         <td>{{ $exam['completed'] ?? '—' }}</td>
+                        <td>
+                            @if ($exam->status !== 'draft')
+                                <a href="{{ route('teacher.results', $exam) }}" class="btn-edit">View results</a>
+                            @else
+                                —
+                            @endif
+                        </td>
                         @if (!$isAdmin)
                             <td>
                                 @if ($exam->status === 'draft')
@@ -84,7 +91,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="empty">No exams yet.</td>
+                        <td colspan="6" class="empty">No exams yet.</td>
                     </tr>
                 @endforelse
             </tbody>
