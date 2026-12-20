@@ -46,6 +46,37 @@ class ExamController extends Controller
         ]);
     }
 
+    public function results(Request $request): View
+    {
+        $enrollments = $this->student($request)->enrollments()
+            ->with(['exam:id,title,starts_at,results_published_at'])
+            ->orderByDesc('created_at')
+            ->get();
+
+        $enrollments
+            ->filter(fn ($enrollment) => $enrollment->exam->results_published_at !== null)
+            ->load(['attempt:id,enrollment_id,score,max_score']);
+
+        $results = $enrollments->map(function ($enrollment): array {
+            $exam = $enrollment->exam;
+            $isReleased = $exam->results_published_at !== null;
+            $attempt = $isReleased ? $enrollment->attempt : null;
+
+            return [
+                'title' => $exam->title,
+                'date' => $exam->starts_at?->format('M j, Y g:i A') ?? 'Not scheduled',
+                'status' => ! $isReleased ? 'Pending' : ($attempt === null ? 'Absent' : 'Published'),
+                'score' => $attempt?->score,
+                'max_score' => $attempt?->max_score,
+            ];
+        });
+
+        return view('student.my-results', [
+            'title' => 'My Results',
+            'results' => $results,
+        ]);
+    }
+
     // EXAM-9: POST — create the attempt (or reuse it) and open the exam page.
     public function start(Request $request, Exam $exam): RedirectResponse
     {
