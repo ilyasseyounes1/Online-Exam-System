@@ -3,6 +3,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Teacher\ExamController;
+use App\Http\Controllers\Teacher\QuestionImportController;
 use App\Http\Controllers\admin\GroupeController;
 use App\Http\Controllers\admin\StudentController;
 use App\Http\Controllers\admin\StudentImportController;
@@ -107,6 +108,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/teacher/{exam}/edit', [ExamController::class, 'edit'])
         ->middleware('can:update,exam')
         ->name('teacher.edit');
+    // EXAM-17: append questions from a CSV file to the draft (same rule as editing it).
+    Route::get('/teacher/{exam}/questions/import', [QuestionImportController::class, 'create'])
+        ->middleware('can:update,exam')
+        ->name('teacher.questions.import');
+    Route::post('/teacher/{exam}/questions/import', [QuestionImportController::class, 'store'])
+        ->middleware(['can:update,exam', 'throttle:10,1'])
+        ->name('teacher.questions.import.store');
     Route::get('/teacher/{exam}/results', [ExamController::class, 'results'])
         ->middleware('can:viewResults,exam')
         ->name('teacher.results');
