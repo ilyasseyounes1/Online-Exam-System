@@ -69,4 +69,11 @@ class User extends Authenticatable
     {
         return $this->hasMany(Enrollment::class, 'student_id');
     }
+
+    // Demo password format agreed in the dossier: apogee@birthYear (e.g. 24012345@2004).
+    // Used by the demo seeder and the CSV import (EXAM-16) for NEW students only.
+    public static function initialStudentPassword(string $apogee, int $birthYear): string
+    {
+        return $apogee.'@'.$birthYear;
+    }
 }

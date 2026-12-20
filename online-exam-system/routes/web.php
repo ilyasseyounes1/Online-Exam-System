@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Teacher\ExamController;
 use App\Http\Controllers\admin\GroupeController;
 use App\Http\Controllers\admin\StudentController;
+use App\Http\Controllers\admin\StudentImportController;
 use App\Http\Controllers\admin\TeacherController;
 
 use App\Http\Controllers\DashboardController;
@@ -53,6 +54,12 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->middleware(RequireRole::class . ':admin')
         ->group(function () {
+            // EXAM-16: CSV import. Declared before the resource so "import" is not read as a student id.
+            Route::get('students/import', [StudentImportController::class, 'create'])
+                ->name('students.import');
+            Route::post('students/import', [StudentImportController::class, 'store'])
+                ->middleware('throttle:10,1')
+                ->name('students.import.store');
             Route::resource('students', StudentController::class);
             Route::resource('teachers', TeacherController::class);
         });

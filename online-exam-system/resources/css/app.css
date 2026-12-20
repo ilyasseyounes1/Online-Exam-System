@@ -531,3 +531,19 @@ body {
 .exam-save-status[data-state="saved"]::before { content: "✓ "; color: #1f7a3d; }
 .exam-save-status[data-state="saved"] { color: #1f7a3d; }
 .exam-save-status[data-state="error"] { color: #a12626; }
+
+/* ── EXAM-16: CSV import ─────────────────────────────────── */
+.import-errors { border-left: 4px solid #a12626; }
+.import-errors .card-title { color: #a12626; }
+.import-errors td:first-child { width: 5rem; font-variant-numeric: tabular-nums; }
+.import-header {
+    margin: .5rem 0 1rem;
+    padding: .75rem 1rem;
+    overflow-x: auto;
+    border-radius: 8px;
+    background: #f4f6fb;
+    font-size: .9rem;
+}
+.import-rules { margin: 0; padding-left: 1.2rem; line-height: 1.7; }
+.form-card + .form-card { margin-top: 1.2rem; }
+.page-header-actions { display: flex; align-items: center; gap: .75rem; }
