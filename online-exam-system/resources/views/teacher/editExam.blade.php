@@ -85,7 +85,7 @@
     </form>
 
     <div class="actions">
-        <a href="#" class="link-action">Import CSV</a>
+        <a href="{{ route('teacher.questions.import', $exam) }}" class="link-action">Import CSV</a>
         <a href="#" class="link-action push-right">Preview as student</a>
     </div>
 </x-exam-layout>
