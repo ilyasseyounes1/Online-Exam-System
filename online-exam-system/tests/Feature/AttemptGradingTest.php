@@ -10,6 +10,7 @@ use App\Models\Exam;
 use App\Models\Group;
 use App\Models\Question;
 use App\Models\User;
+use App\Services\AttemptFinalizer;
 use App\Services\ExamGrader;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -240,6 +241,76 @@ class AttemptGradingTest extends TestCase
         $this->assertNull($attempt->fresh()->submitted_at);
         $this->assertNull($attempt->fresh()->score);
         $this->assertNull($attempt->fresh()->max_score);
+    }
+
+    public function test_manual_submit_locks_saved_answers_and_preserves_the_weighted_total(): void
+    {
+        [, $exam, $group] = $this->publishedExam();
+        $student = User::factory()->student($group)->create();
+        $attempt = $this->attemptFor($exam, $student, $group, $this->now->addHour());
+        [$first, $choices] = $this->question($exam, 4, 'single', ['yes' => true, 'no' => false]);
+        [$second, $other] = $this->question($exam, 3, 'single', ['yes' => true, 'no' => false]);
+        $this->question($exam, 5, 'single', ['yes' => true, 'no' => false]);
+        $this->saveAnswer($attempt, $first, [$choices['yes']->id]);
+        $this->saveAnswer($attempt, $second, [$other['no']->id]);
+
+        $this->actingAs($student)->get(route('student.exams.attempt', $exam))
+            ->assertOk()->assertSee('data-unanswered>1</strong>', false);
+        $submit = route('student.exams.submit', $exam);
+        $this->post($submit)->assertRedirect(route('student.exams.index'));
+        $this->travel(5)->seconds();
+        $this->putJson(route('student.exams.answers.save', [$exam, $second]), [
+            'choice_ids' => [$other['yes']->id],
+        ])->assertStatus(409);
+        $this->post($submit)->assertRedirect(route('student.exams.index'));
+        $this->get(route('student.exams.attempt', $exam))->assertSessionHas('status', 'Exam already submitted.');
+
+        $attempt->refresh();
+        $this->assertSame([$other['no']->id], $attempt->selectedChoices()[$second->id]);
+        $this->assertSame('4.00', $attempt->score);
+        $this->assertSame('12.00', $attempt->max_score);
+        $this->assertTrue($attempt->submitted_at->equalTo($this->now));
+    }
+
+    public function test_scheduler_keeps_a_real_zero_after_a_late_save_and_submit(): void
+    {
+        [, $exam, $group] = $this->publishedExam();
+        $student = User::factory()->student($group)->create();
+        $attempt = $this->attemptFor($exam, $student, $group, $this->now);
+        [$question, $choices] = $this->question($exam, 7, 'single', ['yes' => true, 'no' => false]);
+        $this->question($exam, 3, 'single', ['yes' => true, 'no' => false]);
+        $this->saveAnswer($attempt, $question, [$choices['no']->id]);
+
+        $this->travel(1)->minute();
+        $this->artisan('attempts:finalize-expired')->expectsOutput('Processed 1 expired attempts.')->assertSuccessful();
+        $this->actingAs($student)->putJson(route('student.exams.answers.save', [$exam, $question]), [
+            'choice_ids' => [$choices['yes']->id],
+        ])->assertStatus(409);
+        $this->post(route('student.exams.submit', $exam))->assertRedirect(route('student.exams.index'));
+        $this->artisan('attempts:finalize-expired')->expectsOutput('Processed 0 expired attempts.')->assertSuccessful();
+
+        $attempt->refresh();
+        $this->assertTrue($attempt->submitted_at->equalTo($attempt->deadline_at));
+        $this->assertSame('0.00', $attempt->score);
+        $this->assertSame('10.00', $attempt->max_score);
+        $this->assertSame([$choices['no']->id], $attempt->selectedChoices()[$question->id]);
+    }
+
+    public function test_expiry_rechecks_a_stale_attempt_after_submission_at_the_deadline(): void
+    {
+        [, $exam, $group] = $this->publishedExam();
+        $student = User::factory()->student($group)->create();
+        $attempt = $this->attemptFor($exam, $student, $group, $this->now);
+        $this->question($exam, 6, 'single', ['yes' => true, 'no' => false]);
+
+        // The worker loaded this row before the student's request took the lock.
+        $this->actingAs($student)->post(route('student.exams.submit', $exam))->assertRedirect();
+        $this->mock(ExamGrader::class)->shouldNotReceive('grade');
+        $result = app(AttemptFinalizer::class)->expire($attempt);
+        $this->assertFalse($result->wasChanged('submitted_at'));
+        $this->assertTrue($result->submitted_at->equalTo($attempt->deadline_at));
+        $this->assertSame('0.00', $result->score);
+        $this->assertSame('6.00', $result->max_score);
     }
 
     private function publishedExam(): array
