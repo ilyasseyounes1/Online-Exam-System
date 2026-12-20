@@ -1,9 +1,13 @@
 <x-exam-layout title="Students">
     <div class="page-header">
         <h1>Students</h1>
-        <a href="{{ route('admin.students.create') }}" class="btn btn-primary">
-            Create student
-        </a>
+        <div class="page-header-actions">
+            {{-- EXAM-16 --}}
+            <a href="{{ route('admin.students.import') }}" class="btn">Import CSV</a>
+            <a href="{{ route('admin.students.create') }}" class="btn btn-primary">
+                Create student
+            </a>
+        </div>
     </div>
 
     @if (session('status'))

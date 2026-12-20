@@ -45,7 +45,7 @@ class DemoSeeder extends Seeder
     // Demo password format agreed in the dossier: apogee@birthYear.
     public static function initialStudentPassword(string $apogee, int $birthYear): string
     {
-        return $apogee.'@'.$birthYear;
+        return User::initialStudentPassword($apogee, $birthYear);
     }
 
     public function run(): void

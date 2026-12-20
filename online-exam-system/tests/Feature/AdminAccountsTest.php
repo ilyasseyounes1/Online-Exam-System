@@ -306,6 +306,19 @@ class AdminAccountsTest extends TestCase
             ->filter(fn ($route) => str_starts_with($route->getName() ?? '', 'admin.students.')
                 || str_starts_with($route->getName() ?? '', 'admin.teachers.'));
 
-        $this->assertCount(14, $routes);
+        $resource = fn (string $name) => array_map(
+            fn (string $action) => "admin.{$name}.{$action}",
+            ['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'],
+        );
+
+        $expected = [
+            ...$resource('students'),
+            ...$resource('teachers'),
+            // EXAM-16: CSV import of students.
+            'admin.students.import',
+            'admin.students.import.store',
+        ];
+
+        $this->assertEqualsCanonicalizing($expected, $routes->map->getName()->values()->all());
     }
 }
