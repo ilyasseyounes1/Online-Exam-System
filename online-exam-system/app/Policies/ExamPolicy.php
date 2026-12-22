@@ -28,6 +28,12 @@ class ExamPolicy
         return $user->role === 'admin' || $this->isOwnerTeacher($user, $exam);
     }
 
+    // EXAM-19: the author (or an admin) sees the exam as a student would, in any status.
+    public function preview(User $user, Exam $exam): bool
+    {
+        return $user->role === 'admin' || $this->isOwnerTeacher($user, $exam);
+    }
+
     public function publishResults(User $user, Exam $exam): bool
     {
         return $this->viewResults($user, $exam);

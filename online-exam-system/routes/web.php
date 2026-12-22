@@ -2,7 +2,9 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\CsvTemplateController;
 use App\Http\Controllers\Teacher\ExamController;
+use App\Http\Controllers\Teacher\ExamPreviewController;
 use App\Http\Controllers\Teacher\QuestionImportController;
 use App\Http\Controllers\admin\GroupeController;
 use App\Http\Controllers\admin\StudentController;
@@ -58,6 +60,9 @@ Route::middleware('auth')->group(function () {
             // EXAM-16: CSV import. Declared before the resource so "import" is not read as a student id.
             Route::get('students/import', [StudentImportController::class, 'create'])
                 ->name('students.import');
+            // EXAM-36: the README template, as a download.
+            Route::get('students/import/template', [CsvTemplateController::class, 'students'])
+                ->name('students.import.template');
             Route::post('students/import', [StudentImportController::class, 'store'])
                 ->middleware('throttle:10,1')
                 ->name('students.import.store');
@@ -103,11 +108,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/teacher/exam', [ExamController::class, 'index'])->name('teacher.index');
         Route::get('/teacher/create', [ExamController::class, 'create'])->name('teacher.create');
         Route::post('/teacher/store', [ExamController::class, 'store'])->name('teacher.store');
+        // EXAM-36: the README question template, as a download.
+        Route::get('/teacher/questions/import/template', [CsvTemplateController::class, 'questions'])
+            ->name('teacher.questions.import.template');
     });
 
     Route::get('/teacher/{exam}/edit', [ExamController::class, 'edit'])
         ->middleware('can:update,exam')
         ->name('teacher.edit');
+    // EXAM-19: read-only preview of the exam as students see it (no answers saved, no key shown).
+    Route::get('/teacher/{exam}/preview', [ExamPreviewController::class, 'show'])
+        ->middleware('can:preview,exam')
+        ->name('teacher.preview');
     // EXAM-17: append questions from a CSV file to the draft (same rule as editing it).
     Route::get('/teacher/{exam}/questions/import', [QuestionImportController::class, 'create'])
         ->middleware('can:update,exam')

@@ -46,6 +46,7 @@
         <h2 class="card-title">File format</h2>
         <p>The first row must be exactly this header (comma or semicolon separated):</p>
         <pre class="import-header"><code>{{ $header }}</code></pre>
+        <p><a href="{{ route('teacher.questions.import.template') }}" class="btn btn-secondary btn-download" download><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download template</a></p>
         <ul class="import-rules">
             <li>Each row is one question with <strong>at least two</strong> options. Leave unused options empty.</li>
             <li>Each question is worth <strong>1 point</strong> and has <strong>no correct answer</strong> yet:

@@ -22,7 +22,11 @@ class Exam extends Model
         'starts_at',
         'ends_at',
         'status',
+        'answer_layout',
     ];
+
+    // EXAM-19: the two ways students can see the choices (same inputs, same choice ids).
+    public const ANSWER_LAYOUTS = ['classic' => 'Classic list', 'cards' => 'Answer cards'];
 
     protected function casts(): array
     {

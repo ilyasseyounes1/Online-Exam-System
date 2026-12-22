@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Exam;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ExamRequest extends FormRequest
 {
@@ -47,6 +48,7 @@ class ExamRequest extends FormRequest
             'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
             'starts_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
             'ends_at' => $endsAtRules,
+            'answer_layout' => ['sometimes', 'string', Rule::in(array_keys(Exam::ANSWER_LAYOUTS))],
             'groups' => ['nullable', 'array'],
             'groups.*' => ['required', 'integer', 'distinct', 'exists:groups,id'],
             'questions' => ['sometimes', 'array'],

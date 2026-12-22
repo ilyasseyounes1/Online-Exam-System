@@ -547,3 +547,56 @@ body {
 .import-rules { margin: 0; padding-left: 1.2rem; line-height: 1.7; }
 .form-card + .form-card { margin-top: 1.2rem; }
 .page-header-actions { display: flex; align-items: center; gap: .75rem; }
+
+/* ── EXAM-19: answer cards and student preview ───────────── */
+.exam-choices-cards { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; }
+.exam-card {
+    position: relative;
+    align-items: flex-start;
+    min-height: 5rem;
+    padding: 1rem;
+    border-width: 2px;
+    border-radius: 12px;
+    background: #fff;
+}
+/* The input stays in the page (keyboard, screen readers, saving) but the card is what you see. */
+.exam-card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.exam-card-letter {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: #e3ebf7;
+    color: #183451;
+    font-weight: 700;
+}
+.exam-card-text { padding-top: .3rem; font-weight: 600; color: #183451; overflow-wrap: anywhere; }
+.exam-card:has(input:checked) .exam-card-letter { background: #1758be; color: #fff; }
+
+.preview-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    border-left: 4px solid #b7791f;
+    background: #fff8e6;
+}
+.preview-banner p { margin: 0; }
+.preview-layouts { display: flex; gap: .5rem; }
+.preview-layouts a[aria-current="page"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.exam-preview { display: grid; gap: 1rem; margin-top: 1rem; }
+
+/* ── EXAM-36: outlined secondary button (Download template, preview layout switch) ── */
+.btn-secondary {
+    border: 1.5px solid var(--blue);
+    background: #fff;
+    color: var(--blue);
+    padding: .6rem 1.2rem;
+}
+.btn-secondary:hover { background: #eaf1fd; }
+.btn-secondary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.btn-download { display: inline-flex; align-items: center; gap: .5rem; }
+.preview-banner + .form-hint { margin-top: 1rem; }
