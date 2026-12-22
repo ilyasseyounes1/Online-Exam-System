@@ -55,6 +55,21 @@
                     @error('ends_at') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
 
+                {{-- EXAM-19: how students see the choices. --}}
+                <div class="field">
+                    <label>Answer layout</label>
+                    <div class="chips">
+                        @foreach (\App\Models\Exam::ANSWER_LAYOUTS as $value => $label)
+                            <label class="chip">
+                                <input type="radio" name="answer_layout" value="{{ $value }}"
+                                       @checked(old('answer_layout', 'classic') === $value)>
+                                <span>{{ $label }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('answer_layout') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+
                 <div class="field field-full">
                     <label for="instructions">Instructions</label>
                     <textarea id="instructions" name="instructions" rows="3"

@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\CsvTemplateController;
 use App\Http\Controllers\Teacher\ExamController;
+use App\Http\Controllers\Teacher\ExamPreviewController;
 use App\Http\Controllers\Teacher\QuestionImportController;
 use App\Http\Controllers\admin\GroupeController;
 use App\Http\Controllers\admin\StudentController;
@@ -115,6 +116,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/teacher/{exam}/edit', [ExamController::class, 'edit'])
         ->middleware('can:update,exam')
         ->name('teacher.edit');
+    // EXAM-19: read-only preview of the exam as students see it (no answers saved, no key shown).
+    Route::get('/teacher/{exam}/preview', [ExamPreviewController::class, 'show'])
+        ->middleware('can:preview,exam')
+        ->name('teacher.preview');
     // EXAM-17: append questions from a CSV file to the draft (same rule as editing it).
     Route::get('/teacher/{exam}/questions/import', [QuestionImportController::class, 'create'])
         ->middleware('can:update,exam')

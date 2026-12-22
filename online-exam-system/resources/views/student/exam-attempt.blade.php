@@ -31,43 +31,18 @@
     {{-- EXAM-30: the questions as a form. Only ids, prompts and choice texts reach
          the page: never is_correct.
          EXAM-12: each change is saved right away (PUT per question), and saved
-         answers are checked again when the page is reloaded. --}}
+         answers are checked again when the page is reloaded.
+         EXAM-19: each question comes from exams/partials (classic list or answer cards). --}}
     <form class="exam-form" data-exam-form onsubmit="return false" novalidate>
         @csrf
         @forelse ($exam->questions as $question)
-            @php($inputType = $question->type === 'multiple' ? 'checkbox' : 'radio')
-            @php($chosen = $selected[$question->id] ?? [])
-            <fieldset class="card exam-question" id="question-{{ $question->id }}"
-                      data-question
-                      data-save-url="{{ route('student.exams.answers.save', [$exam, $question]) }}">
-                <legend>
-                    <span class="exam-question-number">Question {{ $loop->iteration }} of {{ $loop->count }}</span>
-                    <span class="exam-question-prompt">{{ $question->prompt }}</span>
-                </legend>
-                <p class="exam-question-meta">
-                    {{ $question->points }} {{ $question->points === 1 ? 'point' : 'points' }}
-                    @if ($inputType === 'checkbox')
-                        · Select all that apply
-                    @endif
-                </p>
-
-                <div class="exam-choices">
-                    @foreach ($question->choices as $choice)
-                        <label class="exam-choice">
-                            <input type="{{ $inputType }}"
-                                   name="answers[{{ $question->id }}]{{ $inputType === 'checkbox' ? '[]' : '' }}"
-                                   value="{{ $choice->id }}"
-                                   @checked(in_array($choice->id, $chosen, true))>
-                            <span>{{ $choice->text }}</span>
-                        </label>
-                    @endforeach
-                </div>
-
-                {{-- EXAM-12: "Saving…", "Saved" or an error, read politely by screen readers. --}}
-                <p class="exam-save-status" data-save-status aria-live="polite">
-                    {{ $chosen ? 'Saved' : '' }}
-                </p>
-            </fieldset>
+            @include('exams.partials.question', [
+                'number' => $loop->iteration,
+                'total' => $loop->count,
+                'layout' => $exam->answer_layout,
+                'chosen' => $selected[$question->id] ?? [],
+                'saveUrl' => route('student.exams.answers.save', [$exam, $question]),
+            ])
         @empty
             <div class="card exam-empty">
                 <p>This exam has no questions.</p>
