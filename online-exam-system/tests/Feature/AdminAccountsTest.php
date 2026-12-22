@@ -317,6 +317,7 @@ class AdminAccountsTest extends TestCase
             // EXAM-16: CSV import of students.
             'admin.students.import',
             'admin.students.import.store',
+            'admin.students.import.template',
         ];
 
         $this->assertEqualsCanonicalizing($expected, $routes->map->getName()->values()->all());
